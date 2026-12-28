@@ -31,7 +31,8 @@ main{max-width:1280px;margin:auto}section[hidden]{display:none!important}.pad{pa
 #out{width:100%;height:150px;margin-top:8px;font:14px/1.5 inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px}
 dialog{border:0;border-radius:12px;padding:18px;width:min(460px,92vw);background:var(--bg);color:var(--ink)}dialog::backdrop{background:#0009}label{display:block}input{font:inherit;width:100%;min-height:44px;border:2px solid var(--line);border-radius:8px;padding:6px 10px;background:var(--bg);color:var(--ink)}
 #who{display:grid;grid-template-columns:repeat(auto-fit,minmax(80px,1fr))}
-@media(min-width:900px){.det{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr)}.det .vid{position:static;grid-column:1;border:0}.det .ed{grid-column:2;grid-row:1/4}.det .lst{grid-column:1}.per{max-width:760px}}
+.gl{display:none}.gl th,.gl td{text-align:left;padding:10px 12px}.gl th{color:var(--sub);font-size:14px}.gl tbody tr{cursor:pointer}.gl tbody tr:hover{background:light-dark(#eef4fb,#16263b)}
+@media(min-width:900px){.gl{display:table}.gc{display:none}#tools .go{flex:0 1 300px}.det{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr)}.det .vid{position:static;grid-column:1;border:0}.det .ed{grid-column:2;grid-row:1/4}.det .lst{grid-column:1}.per{max-width:760px}}
 </style>
 </head>
 <body>
@@ -74,7 +75,7 @@ const S=()=>M[gi].s[si],Rw=()=>S().r,nm=(g,p)=>g.p[p]??'?',txt=(g,x)=>x.length?x
 const dj=d=>d.replace(/^(\d+)-0?(\d+)-0?(\d+)$/,'$1年$2月$3日');
 const cnt=g=>{let q=0,h=0,n=0;for(const s of g.s)for(const r of s.r){n++;if(need(g,s,r))q++;if(hum(g,s,r)?.[1])h++}return{q,h,n}};
 /* ---- 試合一覧 ---- */
-function list(){$('tools').hidden=!M.length;$('games').innerHTML=M.length?M.map((g,i)=>{const c=cnt(g);return`<button class="card" data-g="${i}"><span class="top"><b>${E(g.rd)} ${E(g.o)}</b><span class="num">${g.s.map(s=>s.sc.join('-')).join(' / ')}</span></span><span class="note">${dj(E(g.d))} ${E(g.c)} ${E(g.l)}</span><br>${c.q?`<span class="tag">判断が必要 ${c.q}か所</span>`:'判断が必要な所はありません'} <span class="note num">人が確認した点 ${c.h} / ${c.n}</span></button>`}).join(''):'<p class="note">届いたリンクを開くと、試合がここに並びます。</p>'}
+function list(){$('tools').hidden=!M.length;const mx=Math.max(1,...M.map(g=>g.s.length));$('games').innerHTML=(M.length?`<table class="gl"><thead><tr><th>日付</th><th>大会</th><th>会場</th><th>回戦</th><th>相手</th>${Array.from({length:mx},(_,i)=>`<th>${i+1}セット目</th>`).join('')}<th>判断が必要</th><th>人が確認した点</th><th></th></tr></thead><tbody>${M.map((g,i)=>{const c=cnt(g);return`<tr data-g="${i}"><td>${dj(E(g.d))}</td><td>${E(g.c)}</td><td>${E(g.l)}</td><td>${E(g.rd)}</td><td><b>${E(g.o)}</b></td>${Array.from({length:mx},(_,k)=>`<td>${g.s[k]?g.s[k].sc.join('-'):''}</td>`).join('')}<td>${c.q?`<span class="tag">${c.q}か所</span>`:'なし'}</td><td>${c.h} / ${c.n}</td><td><button>開く</button></td></tr>`}).join('')}</tbody></table>`:'')+'<div class="'+(M.length?'gc':'')+'">'+(M.length?M.map((g,i)=>{const c=cnt(g);return`<button class="card" data-g="${i}"><span class="top"><b>${E(g.rd)} ${E(g.o)}</b><span class="num">${g.s.map(s=>s.sc.join('-')).join(' / ')}</span></span><span class="note">${dj(E(g.d))} ${E(g.c)} ${E(g.l)}</span><br>${c.q?`<span class="tag">判断が必要 ${c.q}か所</span>`:'判断が必要な所はありません'} <span class="note num">人が確認した点 ${c.h} / ${c.n}</span></button>`}).join(''):'<p class="note">届いたリンクを開くと、試合がここに並びます。</p>')+'</div>'}
 /* ---- 試合の詳細 ---- */
 const btn=(a,l,on)=>`<button data-a="${a}" aria-pressed="${!!on}">${E(l)}</button>`,plain=(a,l)=>`<button data-a="${a}">${E(l)}</button>`;
 const score=i=>{let a=0,b=0;for(let j=0;j<=i;j++){const r=Rw()[j];(hum(M[gi],S(),r)?.[2]??r[1])?a++:b++}return a+'-'+b};
