@@ -32,10 +32,11 @@ main{max-width:1280px;margin:auto}.pane{display:contents}section[hidden]{display
 dialog{border:0;border-radius:12px;padding:18px;width:min(460px,92vw);background:var(--bg);color:var(--ink)}dialog::backdrop{background:#0009}label{display:block}input{font:inherit;width:100%;min-height:44px;border:2px solid var(--line);border-radius:8px;padding:6px 10px;background:var(--bg);color:var(--ink)}
 #who{display:grid;grid-template-columns:repeat(auto-fit,minmax(80px,1fr))}
 .gl{display:none}.gl th,.gl td{text-align:left;padding:10px 12px}.gl th{color:var(--sub);font-size:14px}.gl tbody tr{cursor:pointer}.gl tbody tr:hover{background:light-dark(#eef4fb,#16263b)}
-@media(min-width:900px){.gl{display:table}.gc{display:none}#tools .go{flex:0 1 300px}#v2{max-width:none}.det{display:grid;grid-template-columns:minmax(0,11fr) minmax(0,9fr);align-items:start}.pane{position:sticky;top:0;max-height:100vh;overflow-y:auto;display:block}.pane .vid{position:static;border:0}.it{scroll-margin:60px 0}.per{max-width:760px}}
+@media(min-width:900px){.gl{display:table}.gc{display:none}#tools .go{flex:0 1 300px}#v2{max-width:none}.det{display:grid;grid-template-columns:minmax(0,11fr) minmax(0,9fr);align-items:start}.pane{position:sticky;top:0;max-height:var(--ph,100vh);overflow-y:auto;display:block}.pane .vid{position:static;border:0}.it{scroll-margin:60px 0}.per{max-width:760px}}
 .wide main{max-width:1760px}
 @media(min-width:900px) and (max-width:1299px){.pane .frame{max-height:max(200px,calc(100vh - 470px))}}
 @media(min-width:1300px){.pane{display:grid;grid-template-columns:minmax(0,1fr) 400px;align-items:start}.det{grid-template-columns:minmax(0,1fr) 420px}}
+#ed>.row{position:sticky;bottom:0;background:var(--bg);padding:8px 0;border-top:1px solid var(--line);z-index:2}
 </style>
 </head>
 <body>
@@ -52,8 +53,8 @@ dialog{border:0;border-radius:12px;padding:18px;width:min(460px,92vw);background
 <dialog id="pdlg"><form id="pf"><h2 id="pt"></h2><p class="note" id="pn"></p><label>合言葉<input id="pi" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="80"></label><p class="note" id="pe" role="alert"></p><div class="row"><button class="go" type="submit">決定</button><button type="button" id="pc">やめる</button></div></form></dialog>
 <script>
 {
-const K=['サーブ','カット','レシーブ','トス','つなぎ','スパイク','ブロック'],R4=['A','B','C','ミス'],R3=['◎','○','×'],G=[R3,R4,R4,R3,R3,R3,['◎']];
-const HELP=['◎エース ○入った ×ミス','A=セッターがほぼ動かず上げた B=動いて上げた C=ほかの子がつないだ','ラリー中のレシーブ。付け方はカットと同じ','◎決まった・乱れた球から上げた ○打てる ×打てない','◎乱れた球を救った ○つながった ×つながらない','◎決まった ○続いた ×ミス','得点した時だけ'];
+const K=['サーブ','カット','レシーブ','トス','つなぎ','スパイク','ブロック','二段トス'],R4=['A','B','C','ミス'],R3=['◎','○','×'],G=[R3,R4,R4,R3,R3,[...R3,'トスが原因'],['◎'],['○','×']],ORD=[0,1,2,3,7,4,5,6];
+const HELP=['◎エース ○入った ×ミス','A=セッターがほぼ動かず上げた B=動いて上げた C=ほかの子がつないだ','ラリー中のレシーブ。付け方はカットと同じ','◎決まった・乱れた球から上げた ○打てる ×打てない','◎乱れた球を救った ○つながった ×つながらない','◎決まった ○続いた ×ミス。トスが原因の失敗は割合に入れない','得点した時だけ','乱れた球から上げたトス。スパイクが決まれば○。失敗したら、トスかスパイクかを選ぶ'];
 const $=i=>document.getElementById(i),E=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),T=t=>(t/60|0)+':'+String(Math.floor(t%60)).padStart(2,'0');
 /* M=試合(AIの判定) H=人の判断 {試合|セット|秒:[更新時刻,確認済,得点,プレー]} 取り消しは[更新時刻] */
 let M=[],H={},gi=0,si=0,cur=0,flt='q',yt=null,ready=false,vid='',adding=false,arm=0,who='',src='all';
@@ -83,23 +84,26 @@ function list(){$('tools').hidden=!M.length;const mx=Math.max(1,...M.map(g=>g.s.
 const btn=(a,l,on)=>`<button data-a="${a}" aria-pressed="${!!on}">${E(l)}</button>`,plain=(a,l)=>`<button data-a="${a}">${E(l)}</button>`;
 const score=i=>{let a=0,b=0;for(let j=0;j<=i;j++){const r=Rw()[j];(hum(M[gi],S(),r)?.[2]??r[1])?a++:b++}return a+'-'+b};
 const now=r=>{const h=hum(M[gi],S(),r);return h?[h[2],h[3]]:[r[1],r[2]]};
+const pair=(x,i)=>x[i]?.[0]===7&&x[i+1]?.[0]===5?[i,i+1]:x[i]?.[0]===5&&x[i-1]?.[0]===7?[i-1,i]:null;
+const link2=(x,i)=>{const q=pair(x,i);if(!q)return;const g=x[q[1]][2];if(g===0)x[q[0]][2]=0;else if(g===3)x[q[0]][2]=1;else if(g===2)x[q[0]][2]=-1};
 function ed(){const g=M[gi],r=Rw()[cur],h=hum(g,S(),r),[w,x]=now(r);
-$('ed').innerHTML=`<div class="hd"><b>${T(r[0])}</b><span class="num">${w?'得点':'失点'} ${score(cur)}</span></div>${need(g,S(),r)?`<p class="hint">${r[3]?'判断してください:'+E(r[3]):'選んだら「決定」を押してください'}</p>`:''}<p class="note">AIの判定:${E(txt(g,r[2]))}</p>`+
+$('ed').innerHTML=`<div class="hd"><b>${T(r[0])}</b><span class="num">${w?'得点':'失点'} ${score(cur)}</span></div>${need(g,S(),r)?`<p class="hint">${r[3]?'判断してください:'+E(r[3]):'選んだら「決定」を押してください'}</p>`:''}<p class="note">AIの判定:${E(txt(g,r[2]))}</p>`+x.map((p,i)=>`${p[0]===5&&pair(x,i)&&(p[2]===2||p[2]===3)?`<p class="hint">スパイク失敗の原因はどちらですか?</p><div class="b" style="grid-template-columns:1fr 1fr">${btn('why '+i+' 1','トスが悪い',p[2]===3)}${btn('why '+i+' 0','スパイクが悪い',p[2]===2&&x[i-1][2]===0)}</div>`:''}`).join('')+
 x.map((p,i)=>`<div class="play"><div><span>${K[p[0]]}</span>${plain('del '+i,'削除')}</div><div class="b p">${g.p.map((n,j)=>btn(`p ${i} ${j}`,n,p[1]===j)).join('')}</div><div class="b g">${G[p[0]].map((c,j)=>btn(`g ${i} ${j}`,c,p[2]===j)).join('')}</div><p class="note">${HELP[p[0]]}</p></div>`).join('')+
-(adding?`<div class="play"><div>足すプレー</div><div class="b p">${K.map((k,i)=>plain('add '+i,k)).join('')}${plain('cancel','やめる')}</div></div>`:'')+
+(adding?`<div class="play"><div>足すプレー</div><div class="b p">${ORD.map(i=>plain('add '+i,K[i])).join('')}${plain('cancel','やめる')}</div></div>`:'')+
 `<div class="row"><button class="go" data-a="ok">${unk(x)?'不明のまま次へ':h?'決定して次へ':'AIの判定でOK。次へ'}</button>${adding?'':plain('plus','プレーを足す')}${plain('win',w?'失点に変える':'得点に変える')}${h?plain('reset','AIの判定に戻す'):''}</div>`}
 const show=r=>flt==='all'||need(M[gi],S(),r);
 function rows(){const g=M[gi],s=S(),n=s.r.filter(r=>need(g,s,r)).length;
 $('flt').innerHTML=[['q','判断が必要 '+n],['all','全部 '+s.r.length]].map(([k,l])=>`<button data-f="${k}" aria-pressed="${flt===k}">${l}</button>`).join('');
 $('list').innerHTML='<div class="it h"><span>時刻</span><span>得失点</span><span>AIの判定</span><span>人の判断</span></div>'+(s.r.map((r,i)=>{if(!show(r))return'';const h=hum(g,s,r),q=need(g,s,r);return`<button class="it${q?' q':''}${i===cur?' on':''}" data-i="${i}"><b>${T(r[0])}</b><span>${now(r)[0]?'得点':'失点'}<small>${score(i)}</small></span><span>${E(txt(g,r[2]))}${q&&r[3]?`<small>${E(r[3])}</small>`:''}</span><span>${h?(h[1]?'':'途中:')+(JSON.stringify(h[3])===JSON.stringify(r[2])&&h[2]===r[1]?'AIと同じ':E(txt(g,h[3]))):q?'判断が必要':''}</span></button>`}).join('')||'<p class="note" style="padding:10px 0">このセットで判断が必要な所はありません。</p>')}
 function sets(){const g=M[gi];$('gt').textContent=`${g.rd} ${g.o}`;$('gi').textContent=`${dj(g.d)} ${g.c} ${g.l}`;$('sets').innerHTML=g.s.map((s,i)=>{const q=s.r.filter(r=>need(g,s,r)).length;return`<button data-s="${i}" aria-pressed="${i===si}">${s.n}セット目 ${s.sc.join('-')}${q?` 残り${q}`:''}</button>`}).join('')}
-const draw=()=>{sets();ed();rows()},seek=()=>{const r=Rw()[cur];if(ready&&vid===M[gi].y){yt.seekTo(r[0],true);yt.playVideo()}},pick=i=>{cur=i;adding=false;draw();seek()};
+const fit=()=>{const p=document.querySelector('.pane');if(innerWidth>=900&&!$('v2').hidden)p.style.setProperty('--ph',Math.max(360,innerHeight-Math.max(0,p.parentElement.getBoundingClientRect().top))+'px')};addEventListener('scroll',fit,{passive:true});addEventListener('resize',fit);
+const draw=()=>{sets();ed();rows();fit()},seek=()=>{const r=Rw()[cur];if(ready&&vid===M[gi].y){yt.seekTo(r[0],true);yt.playVideo()}},pick=i=>{cur=i;adding=false;draw();seek()};
 const put=(ok,w,x)=>{const r=Rw()[cur],k=key(M[gi],S(),r);H[k]=ok===null?[Math.max(Date.now(),(H[k]?.[0]||0)+1)]:[Math.max(Date.now(),(H[k]?.[0]||0)+1),ok,w,x];save()};
 $('ed').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const [a,i,j]=b.dataset.a.split(' ');let [w,x]=now(Rw()[cur]);x=x.map(p=>[...p]);
 if(a==='plus'||a==='cancel'){adding=a==='plus';ed();return}
 if(a==='ok'){put(1,w,x);const R=Rw();for(let q=1;q<R.length;q++){const z=(cur+q)%R.length;if(flt==='all'||show(R[z])){pick(z);if(innerWidth>=900)document.querySelector('.it.on')?.scrollIntoView({block:'nearest'});return}}draw();return}
 if(a==='reset'){put(null);draw();return}
-if(a==='p')x[i][1]=x[i][1]===+j?-1:+j;if(a==='g')x[i][2]=x[i][2]===+j?-1:+j;if(a==='del')x.splice(+i,1);if(a==='add'){x.push([+i,-1,G[i].length===1?0:-1]);adding=false}if(a==='win')w=w?0:1;put(0,w,x);draw()});
+if(a==='p')x[i][1]=x[i][1]===+j?-1:+j;if(a==='g'){x[i][2]=x[i][2]===+j?-1:+j;if(x[i][0]===5)link2(x,+i)}if(a==='why'){x[i][2]=+j?3:2;x[i-1][2]=+j}if(a==='del')x.splice(+i,1);if(a==='add'){const n=[+i,-1,G[i].length===1?0:-1],l=x.findLastIndex(p=>p[0]===5);if(+i===7&&l>=0&&x[l-1]?.[0]!==7){x.splice(l,0,n);link2(x,l)}else x.push(n);adding=false}if(a==='win')w=w?0:1;put(0,w,x);draw()});
 $('list').addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(b){pick(+b.dataset.i);if(innerWidth<900){$('ed').style.scrollMarginTop=$('vid').offsetHeight+'px';$('ed').scrollIntoView({block:'start'})}}});
 $('flt').onclick=e=>{const b=e.target.closest('[data-f]');if(b){flt=b.dataset.f;rows()}};
 $('sets').onclick=e=>{const b=e.target.closest('[data-s]');if(b)history.replaceState(null,'','#/g/'+gi+'/'+b.dataset.s),route()};
@@ -107,16 +111,16 @@ function openGame(g,s){gi=g;si=s;const R=Rw(),q=R.findIndex(r=>need(M[gi],S(),r)
 /* ---- 分析 ---- */
 const pct=(a,b)=>b?Math.round(a/b*100)+'%':'—';
 function tally(gs){const o={};for(const g of gs)for(const s of g.s)for(const r of s.r){const h=hum(g,s,r);if(src==='hum'&&!h?.[1])continue;for(const p of h?h[3]:r[2]){const n=g.p[p[1]]??'';((o[n]??={})[p[0]]??=G[p[0]].map(()=>0).concat(0))[p[2]<0?G[p[0]].length:p[2]]++}}return o}
-const rate=(k,c)=>{const n=G[k].length,t=c.slice(0,n).reduce((a,b)=>a+b,0);return k===1||k===2?[['成功率',pct(t-c[3],t),`${t-c[3]}/${t}`],['A(精度)',pct(c[0],t),`${c[0]}/${t}`]]:k===6?[]:[['成功率',pct(t-c[2],t),`${t-c[2]}/${t}`],['◎の割合',pct(c[0],t),`${c[0]}/${t}`]]};
+const rate=(k,c)=>{const n=k===5?3:G[k].length,t=c.slice(0,n).reduce((a,b)=>a+b,0);return k===1||k===2?[['成功率',pct(t-c[3],t),`${t-c[3]}/${t}`],['A(精度)',pct(c[0],t),`${c[0]}/${t}`]]:k===6?[]:k===7?[['成功率',pct(c[0],t),`${c[0]}/${t}`]]:[['成功率',pct(t-c[2],t),`${t-c[2]}/${t}`],['◎の割合',pct(c[0],t),`${c[0]}/${t}`]]};
 function ana(){if(!M.length){$('ana').innerHTML='<p class="note">まだ試合がありません。</p>';return}
 const a=+$('from').value,z=+$('to').value,gs=M.slice(Math.min(a,z),Math.max(a,z)+1),o=tally(gs),names=[...new Set(gs.flatMap(g=>g.p))];if(!names.includes(who))who='';
 const c=gs.map(cnt).reduce((x,y)=>({q:x.q+y.q,h:x.h+y.h,n:x.n+y.n}));$('scope').textContent=`${dj(gs[0].d)}〜${dj(gs.at(-1).d)} ${gs.length}試合 人が確認した点 ${c.h}/${c.n} 判断待ち ${c.q}か所`;
 $('src').innerHTML=[['all','AIの判定も含める'],['hum','人が確認した分だけ']].map(([k,l])=>`<button data-c="${k}" aria-pressed="${src===k}">${l}</button>`).join('');
 $('who').innerHTML=['',...names].map(n=>`<button data-w="${E(n)}" aria-pressed="${who===n}">${n?E(n):'全員'}</button>`).join('');
-const ks=K.map((_,k)=>k).filter(k=>Object.values(o).some(v=>v[k]));if(!ks.length){$('ana').innerHTML='<p class="note">この条件の記録はまだありません。</p>';return}
-const nt=`<p class="note">「未定」は割合の計算に入れていません。</p>`+(ks.includes(5)||ks.includes(6)?'<p class="note">AIが読み取ったスパイクとブロックは、得点か失点が決まった場面だけです。まだ読み取っていない試合は0本と出ます。</p>':'');
+const ks=ORD.filter(k=>Object.values(o).some(v=>v[k]));if(!ks.length){$('ana').innerHTML='<p class="note">この条件の記録はまだありません。</p>';return}
+const nt=`<p class="note">「未定」は割合の計算に入れていません。</p>`+([5,6,7].some(k=>ks.includes(k))?'<p class="note">AIが読み取った二段トス・スパイク・ブロックは、得点か失点が決まった場面だけです。まだ読み取っていない試合は0本と出ます。</p>':'');
 const heads=k=>G[k].map(x=>`<th>${x}</th>`).join('')+'<th>未定</th>',cells=(k,v)=>v.map(x=>`<td>${x}</td>`).join('');
-if(!who)$('ana').innerHTML=ks.map(k=>`<div style="margin-top:20px"><h3>${K[k]}</h3><div class="scroll"><table><tr><th>選手</th><th>総数</th>${heads(k)}${rate(k,G[k].map(()=>0).concat(0)).map(r=>`<th>${r[0]}</th>`).join('')}</tr>${[...names,''].map(n=>{const v=o[n]?.[k];return v||n?`<tr><td>${n?E(n):'選手が未定'}</td>`+(v?`<td>${v.reduce((x,y)=>x+y)}</td>${cells(k,v)}${rate(k,v).map(r=>`<td>${r[1]}</td>`).join('')}`:`<td>0</td><td colspan="${G[k].length+3}"></td>`)+'</tr>':''}).join('')}</table></div></div>`).join('')+nt;
+if(!who)$('ana').innerHTML=ks.map(k=>`<div style="margin-top:20px"><h3>${K[k]}</h3><div class="scroll"><table><tr><th>選手</th><th>総数</th>${heads(k)}${rate(k,G[k].map(()=>0).concat(0)).map(r=>`<th>${r[0]}</th>`).join('')}</tr>${[...names,''].map(n=>{const v=o[n]?.[k];return v||n?`<tr><td>${n?E(n):'選手が未定'}</td>`+(v?`<td>${v.reduce((x,y)=>x+y)}</td>${cells(k,v)}${rate(k,v).map(r=>`<td>${r[1]}</td>`).join('')}`:`<td>0</td><td colspan="${G[k].length+1+rate(k,G[k].map(()=>0).concat(0)).length}"></td>`)+'</tr>':''}).join('')}</table></div></div>`).join('')+nt;
 else{const mine=o[who]||{},per=gs.map(g=>[g,tally([g])[who]||{}]);$('ana').innerHTML=`<h2 style="margin-top:16px">${E(who)}</h2><div class="st">`+ks.map(k=>{const v=mine[k];return`<div><h3>${K[k]} ${v?v.reduce((x,y)=>x+y):0}本</h3>`+(v?`<div class="big">${rate(k,v).map(r=>`<div>${r[0]}<strong>${r[1]}</strong><span class="note num">${r[2]}</span></div>`).join('')}</div><div class="scroll"><table><tr><th>試合</th>${heads(k)}<th>${rate(k,v)[0]?.[0]||''}</th></tr>${per.map(([g,t])=>`<tr><td>${E(g.d.slice(5).replace('-','/'))} ${E(g.o)}</td>`+(t[k]?cells(k,t[k])+`<td>${rate(k,t[k])[0]?.[1]||''}</td>`:`<td colspan="${G[k].length+2}">なし</td>`)+'</tr>').join('')}</table></div>`:'<p class="note">この期間の記録はありません。</p>')+`<p class="note">${HELP[k]}</p></div>`}).join('')+'</div>'+nt}}
 const fillPer=()=>{const o=M.map((g,i)=>`<option value="${i}">${E(g.d.slice(2).replace(/-/g,'/'))} ${E(g.rd)} ${E(g.o)}</option>`).join('');const k=$('from').options.length===M.length,a=$('from').value,z=$('to').value;$('from').innerHTML=$('to').innerHTML=o;$('from').value=k?a:0;$('to').value=k?z:M.length-1};
 $('from').onchange=$('to').onchange=ana;$('src').onclick=e=>{const b=e.target.closest('[data-c]');if(b){src=b.dataset.c;ana()}};$('who').onclick=e=>{const b=e.target.closest('[data-w]');if(b){who=b.dataset.w;ana()}};
@@ -144,6 +148,7 @@ try{merge(cleanM(d.m),cleanH(d.h));old();save();stop('試合を読み込みま�
 /* 前の版でこのブラウザに保存した判断を引き継ぐ */
 function old(){try{const a=JSON.parse(localStorage.getItem('check-v2'))||[];if(localStorage.getItem('check-old'))return;for(const o of a)for(const g of M)if(g.y===o.y)for(const s of g.s)for(const r of s.r){const q=o.r.find(x=>x[0]===r[0]),k=key(g,s,r);if(q&&q[2]&&!H[k])H[k]=[1,1,int(!!q[1]),plays(q[3].map(p=>[p[0],g.p.indexOf(o.p[p[1]]),p[2]]))]}localStorage.setItem('check-old','1')}catch(e){}}
 try{const d=JSON.parse(localStorage.getItem('check-v3'));if(d)merge(cleanM(d.m),cleanH(d.h))}catch(e){}
+addEventListener('storage',e=>{if(e.key!=='check-v3'||!e.newValue)return;try{const d=JSON.parse(e.newValue);merge(cleanM(d.m),cleanH(d.h));if(!$('v2').hidden){cur=Math.min(cur,Rw().length-1);draw()}else if(!$('v3').hidden)ana();else list()}catch(x){}});
 arrive().then(ok=>{if(!ok)route()});addEventListener('hashchange',()=>{if(location.hash.startsWith('#m='))arrive();else route()});
 }
 </script>
