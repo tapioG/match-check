@@ -79,7 +79,7 @@ dialog{border:0;border-radius:12px;padding:18px;width:min(460px,92vw);background
 <dialog id="pdlg"><form id="pf"><h2 id="pt"></h2><p class="note" id="pn"></p><label><span id="pl">合言葉</span><input id="pi" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="80"></label><p class="note" id="pe" role="alert"></p><div class="row"><button class="go" type="submit">決定</button><button type="button" id="pc">やめる</button></div></form></dialog>
 <script>
 {
-const K=['サーブ','カット','レシーブ','トス','つなぎ','スパイク','ブロック','二段トス'],R4=['A','B','C','ミス'],R3=['◎','○','×'],G=[R3,R4,R4,R3,R3,[...R3,'トスが原因'],['◎'],['○','×']],ORD=[0,1,2,3,7,4,5,6];
+const K=['サーブ','カット','レシーブ','トス','つなぎ','スパイク','ブロック','二段トス'],R4=['A','B','C','ミス'],R3=['◎','○','×'],G=[R3,R4,R4,R3,R3,[...R3,'トスが原因'],['◎'],['○','×'],['決まった','決まらなかった']],ORD=[0,1,2,3,7,4,5,6];
 const HELP=['◎エース ○入った ×ミス','A=セッターがほぼ動かず上げた B=動いて上げた C=ほかの子がつないだ','ラリー中のレシーブ。付け方はカットと同じ','◎決まった・乱れた球から上げた ○打てる ×打てない','◎乱れた球を救った ○つながった ×つながらない','◎決まった ○続いた ×ミス。トスが原因の失敗は割合に入れない','得点した時だけ','乱れた球から上げたトス。スパイクが決まれば○。失敗したら、トスかスパイクかを選ぶ'];
 const $=i=>document.getElementById(i),E=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),T=t=>(t/60|0)+':'+String(Math.floor(t%60)).padStart(2,'0');
 /* M=試合(AIの判定) H=人の判断 {試合|セット|秒:[更新時刻,確認済,得点,プレー]} 取り消しは[更新時刻] */
@@ -134,7 +134,7 @@ const nowOf=(g,s,r)=>{const h=hum(g,s,r);return h?[h[2],h[3]]:[r[1],r[2]]},now=r
 const score=i=>{let a=0,b=0;for(let j=0;j<=i;j++)now(Rw()[j])[0]?a++:b++;return a+'-'+b};
 const pair=(x,i)=>x[i]?.[0]===7&&x[i+1]?.[0]===5?[i,i+1]:x[i]?.[0]===5&&x[i-1]?.[0]===7?[i-1,i]:null;
 const link2=(x,i)=>{const q=pair(x,i);if(!q)return;const g=x[q[1]][2];if(g===0)x[q[0]][2]=0;else if(g===3)x[q[0]][2]=1;else if(g===2)x[q[0]][2]=-1};
-const WD=[['エース','入った','ミス'],['ほぼ動かず上げた','動いて上げた','ほかの子がつないだ',''],['ほぼ動かず上げた','動いて上げた','ほかの子がつないだ',''],['決まった','打てる','打てない'],['救った','つながった','つながらない'],['決まった','続いた','ミス',''],['得点'],['よかった','悪かった']];
+const WD=[['エース','入った','ミス'],['ほぼ動かず上げた','動いて上げた','セッター以外が上げた',''],['ほぼ動かず上げた','動いて上げた','セッター以外が上げた',''],['決まった','打てる','打てない'],['救った','つながった','つながらない'],['決まった','続いた','ミス',''],['得点'],['よかった','悪かった']];
 /* op: 選んでいるプレー。数字=今のプレー、g+数字=消したAIのプレー、-1=プレーのない点 */
 let op=-1;const ask2=(x,i)=>x[i]?.[0]===5&&x[i][2]===2&&!!pair(x,i)&&x[i-1][2]<0,todo=(x,i)=>ask2(x,i)||x[i][1]<0||(x[i][2]<0&&!(x[i][0]===7&&pair(x,i)&&(ask2(x,i+1)||x[i+1][2]<0)));
 /* AIの判定: 分からない所は言葉で書く */
@@ -143,7 +143,7 @@ const one=(g,p)=>`<span class="${p[1]<0?'uk':''}">${p[1]<0?'だれ?':E(nm(g,p[1]
 const needP=(x,j,a)=>!x[j][3]&&(todo(x,j)||(!same(a,x[j])&&!(x[j][0]===7&&pair(x,j))));
 const tp=(r,k)=>k===0?r[0]:k===1?r[0]+1:Math.max(r[0]+1,(r[4]||r[0]+2)-(k===7?1.5:0));
 const when=t=>{if(t<1e12)return'';const d=new Date(t);return`${d.getMonth()+1}/${d.getDate()} ${d.getHours()}:${String(d.getMinutes()).padStart(2,'0')} `},byP=p=>p[3]&&p[4]?`<small class="by">${when(p[5])}${E(p[4])}</small>`:'',prevT=(g,p)=>(p[6]||[]).map(q=>`${E(q[0])}さん ${q[1]<0?'?':E(nm(g,q[1]))} ${G[p[0]][q[2]]??'?'}`).join('、');
-const items=(g,s,r)=>{const[,x]=nowOf(g,s,r),[m,gone]=align(r[2],x),o=[...x.map((p,j)=>({op:j,p,a:r[2][m[j]],q:needP(x,j,r[2][m[j]]),t:tp(r,p[0])})),...gone.map(k=>({op:'g'+k,a:r[2][k],gone:1,t:tp(r,r[2][k][0])}))];return o.length?o.sort((a,b)=>a.t-b.t):[{op:-1,t:r[0]}]};
+const items=(g,s,r)=>{const[,x]=nowOf(g,s,r),[m,gone]=align(r[2],x),o=[...x.map((p,j)=>({op:j,p,a:r[2][m[j]],q:needP(x,j,r[2][m[j]])||(!p[3]&&same(r[2][m[j]],p)&&!!hintOf(r,p[0])),t:tp(r,p[0])})),...gone.map(k=>({op:'g'+k,a:r[2][k],gone:1,t:tp(r,r[2][k][0])}))];return o.length?o.sort((a,b)=>a.t-b.t):[{op:-1,t:r[0]}]};
 const flat=(g,s)=>s.r.flatMap((r,i)=>items(g,s,r).map(o=>({...o,i})));
 const cntS=(g,s)=>{const o=flat(g,s).filter(z=>z.p);return{q:o.filter(z=>z.q).length,h:o.filter(z=>z.p[3]).length,n:o.length}},cnt=g=>g.s.map(s=>cntS(g,s)).reduce((a,b)=>({q:a.q+b.q,h:a.h+b.h,n:a.n+b.n}),{q:0,h:0,n:0});
 const HK=[[/受けた|種類|カット/,1],[/サーブ|エース|入った/,0],[/^二段トスを/,7],[/^ブロック/,6],[/./,5]],hintOf=(r,k)=>(r[3]||'').split('。').filter(t=>t&&HK.find(h=>h[0].test(t))[1]===k).join('。');
@@ -183,14 +183,16 @@ $('flt').onclick=e=>{const b=e.target.closest('[data-f]');if(b){flt=b.dataset.f;
 $('sets').onclick=e=>{const b=e.target.closest('[data-s]');if(b)history.replaceState(null,'','#/g/'+gi+'/'+b.dataset.s),route()};
 function openGame(g,s){gi=g;si=s;const L=flat(M[gi],S()),o=L.find(z=>z.q);flt=o?'q':'all';cur=(o||L[0]).i;op=(o||L[0]).op;adding=false;draw();top0();player()}
 /* ---- 分析 ---- */
-function tally(gs){const o={};for(const g of gs)for(const s of g.s)for(const r of s.r){const h=hum(g,s,r);for(const p of h?h[3]:src==='hum'?[]:r[2]){if(src==='hum'&&!p[3])continue;const n=g.p[p[1]]??'';((o[n]??={})[p[0]]??=G[p[0]].map(()=>0).concat(0))[p[2]<0?G[p[0]].length:p[2]]++}}return o}
+/* 8=セッター(選手の並びの先頭)のトス: [決まった, 決まらなかった, 走って上げた]。決着のスパイクに二段トスが無ければセッターのトスとみなす */
+const AK=[0,1,2,8,3,7,4,5,6];
+function tally(gs){const o={};for(const g of gs)for(const s of g.s)for(const r of s.r){const h=hum(g,s,r);for(const p of h?h[3]:src==='hum'?[]:r[2]){if(src==='hum'&&!p[3])continue;const n=g.p[p[1]]??'';const w=p[0]===5&&p[1]>0&&(p[2]===0||p[2]===2)&&!(h?h[3]:r[2]).some(q=>q[0]===7)?p[2]>>1:p[0]===1&&p[2]===1?2:-1;if(w>=0)((o[g.p[0]]??={})[8]??=[0,0,0])[w]++;((o[n]??={})[p[0]]??=G[p[0]].map(()=>0).concat(0))[p[2]<0?G[p[0]].length:p[2]]++}}return o}
 /* 大会ごとにまとめる。同じ大会名でも年がちがえば別の大会 */
 const tours=()=>{const o=new Map;for(const g of M){const k=g.c+'|'+g.d.slice(0,4);o.has(k)?o.get(k).push(g):o.set(k,[g])}return[...o].map(([k,gs])=>({k,n:gs[0].c,d:gs[0].d,e:gs.at(-1).d,gs}))};
 const ym=d=>d.slice(2,4)+'/'+ +d.slice(5,7),md=d=>dj(d).replace(/^\d+年/,'');
 const sum=v=>v?v.reduce((a,b)=>a+b,0):0,used=(k,v)=>v?sum(v.slice(0,k===5?3:G[k].length)):0;
 /* 割合: [名前, 項目, 成功した数, 数えた数] */
-const MET=[['サーブ成功率',0,v=>v[0]+v[1]],['サービスエース率',0,v=>v[0]],['カット成功率',1,v=>v[0]+v[1]+v[2]],['Aカット率',1,v=>v[0]],['レシーブ成功率',2,v=>v[0]+v[1]+v[2]],['トス成功率',3,v=>v[0]+v[1]],['二段トス成功率',7,v=>v[0]],['つなぎ成功率',4,v=>v[0]+v[1]],['スパイク決定率',5,v=>v[0]],['スパイク成功率',5,v=>v[0]+v[1]]];
-const REC=[['サーブ本数',0,sum],['サーブ成功',0,v=>v[0]+v[1]],['サービスエース',0,v=>v[0]],['サーブミス',0,v=>v[2]],['カット本数',1,sum],['Aカット',1,v=>v[0]],['Bカット',1,v=>v[1]],['Cカット',1,v=>v[2]],['カットミス',1,v=>v[3]],['レシーブ成功',2,v=>v[0]+v[1]+v[2]],['レシーブミス',2,v=>v[3]],['トス成功',3,v=>v[0]+v[1]],['トスミス',3,v=>v[2]],['二段トス成功',7,v=>v[0]],['二段トス失敗',7,v=>v[1]],['つなぎ成功',4,v=>v[0]+v[1]],['つなぎミス',4,v=>v[2]],['スパイク打数',5,sum],['スパイク決定',5,v=>v[0]],['スパイクミス',5,v=>v[2]],['ブロック得点',6,v=>v[0]]];
+const MET=[['サーブ成功率',0,v=>v[0]+v[1]],['サービスエース率',0,v=>v[0]],['カット成功率',1,v=>v[0]+v[1]+v[2]],['Aカット率',1,v=>v[0]],['レシーブ成功率',2,v=>v[0]+v[1]+v[2]],['決まったトスの割合',8,v=>v[0]],['二段トス成功率',7,v=>v[0]],['つなぎ成功率',4,v=>v[0]+v[1]],['スパイク決定率',5,v=>v[0]],['スパイク成功率',5,v=>v[0]+v[1]]];
+const REC=[['サーブ本数',0,sum],['サーブ成功',0,v=>v[0]+v[1]],['サービスエース',0,v=>v[0]],['サーブミス',0,v=>v[2]],['カット本数',1,sum],['Aカット',1,v=>v[0]],['Bカット',1,v=>v[1]],['Cカット',1,v=>v[2]],['カットミス',1,v=>v[3]],['レシーブ成功',2,v=>v[0]+v[1]+v[2]],['レシーブミス',2,v=>v[3]],['決まったトス',8,v=>v[0]],['走って上げたトス',8,v=>v[2]],['トスミス',3,v=>v[2]],['二段トス成功',7,v=>v[0]],['二段トス失敗',7,v=>v[1]],['つなぎ成功',4,v=>v[0]+v[1]],['つなぎミス',4,v=>v[2]],['スパイク打数',5,sum],['スパイク決定',5,v=>v[0]],['スパイクミス',5,v=>v[2]],['ブロック得点',6,v=>v[0]]];
 let met='',auto=true;const MINN=5;
 const val=(m,v)=>{const n=used(m[1],v);return n?{p:m[2](v)/n*100,a:m[2](v),n}:null},pc=x=>Math.round(x)+'%';
 function line(ts,pts,name){const W=Math.max($('ana').clientWidth||340,ts.length*84),w=Math.min(W,Math.max(760,ts.length*84)),h=236,L=44,R=w-44,t=34,b=170,x=i=>ts.length>1?L+(R-L)*i/(ts.length-1):w/2,y=p=>b-(b-t)*p/100;let d='',pen=0;
@@ -202,14 +204,14 @@ const all=tours(),a=+$('from').value,z=+$('to').value,ts=all.slice(Math.min(a,z)
 const c=gs.map(cnt).reduce((x,y)=>({q:x.q+y.q,h:x.h+y.h,n:x.n+y.n}));$('scope').textContent=`${dj(ts[0].d)}〜${dj(ts.at(-1).e)} ${ts.length}大会 ${gs.length}試合 人が確認したプレー ${c.h}/${c.n} 判断待ち ${c.q}か所`;
 $('src').innerHTML=[['all','AIの判定も含める'],['hum','人が確認した分だけ']].map(([k,l])=>`<button data-c="${k}" aria-pressed="${src===k}">${l}</button>`).join('');
 $('who').innerHTML=['',...names].map(n=>`<button data-w="${E(n)}" aria-pressed="${who===n}">${n?E(n):'全員'}</button>`).join('');
-const has=T.map(t=>k=>Object.values(t).some(v=>v[k])),ks=ORD.filter(k=>has.some(f=>f(k)));if(!ks.length){$('ana').innerHTML='<p class="note">この条件の記録はまだありません。</p>';return}
-const nt='<p class="note">「—」は、その大会でまだだれも記録していない項目です。結果が未定のプレーは、割合に入れていません。</p>'+([5,6,7].some(k=>ks.includes(k))?'<p class="note">AIが読み取った二段トス・スパイク・ブロックは、得点か失点が決まった場面だけです。まだ読み取っていないセットの分は入っていません。</p>':''),one=ts.length<2?'<p class="hint">記録のある大会がまだ1つです。次の大会が入ると、変化が出ます。</p>':'';
+const has=T.map(t=>k=>Object.values(t).some(v=>v[k])),ks=AK.filter(k=>has.some(f=>f(k)));if(!ks.length){$('ana').innerHTML='<p class="note">この条件の記録はまだありません。</p>';return}
+const nt='<p class="note">「—」は、その大会でまだだれも記録していない項目です。結果が未定のプレーは、割合に入れていません。</p>'+([5,6,7].some(k=>ks.includes(k))?'<p class="note">AIが読み取った二段トス・スパイク・ブロックは、得点か失点が決まった場面だけです。まだ読み取っていないセットの分は入っていません。</p>':'')+(ks.includes(8)?'<p class="note">「決まったトス」は、セッターのトスからスパイクが決まった数です。割合は、得点か失点が決まったスパイクのうち、決まった分です。「走って上げたトス」は、Bカットを走って上げた数です。</p>':''),one=ts.length<2?'<p class="hint">記録のある大会がまだ1つです。次の大会が入ると、変化が出ます。</p>':'';
 const th=ts.map(t=>`<th>${E(t.n)}<small>${ym(t.d)} ${t.gs.length}試合</small></th>`).join('');
 if(!who){const ms=MET.filter(m=>ks.includes(m[1]));if(!ms.some(m=>m[0]===met))met=ms[0][0];const m=ms.find(m=>m[0]===met);
 $('ana').innerHTML=one+`<div class="f mt" id="met">${ms.map(q=>`<button data-m="${q[0]}" aria-pressed="${q[0]===met}">${q[0]}</button>`).join('')}</div><h3>大会ごとの${met}</h3><div class="scroll"><table class="tt"><tr><th>選手</th>${th}${ts.length>1?'<th>最初と最後の差</th>':''}</tr>${names.map(n=>{const v=T.map(t=>val(m,t[n]?.[m[1]])),f=v[0],l=v.at(-1),df=f&&l?Math.round(l.p)-Math.round(f.p):null;return`<tr><td>${E(n)}</td>${v.map(q=>`<td>${q?`${pc(q.p)}<small>${q.a}/${q.n}本</small>`:'—'}</td>`).join('')}${ts.length>1?`<td>${df===null?'—':(df>0?'+':'')+df+'ポイント'}</td>`:''}</tr>`}).join('')}</table></div>`+nt;return}
 const ms=MET.filter(m=>T.some(t=>val(m,t[who]?.[m[1]])));if(!ms.length){$('ana').innerHTML=`<h2 class="pn">${E(who)}</h2><p class="note">この条件の記録はまだありません。</p>`;return}
 const P=m=>T.map(t=>val(m,t[who]?.[m[1]])),best=ts.length>1?ms.map(m=>{const v=P(m),f=v[0],l=v.at(-1);return f&&l&&f.n>=MINN&&l.n>=MINN?[Math.round(l.p)-Math.round(f.p),m,f,l]:null}).filter(q=>q&&q[0]>0).sort((x,y)=>y[0]-x[0])[0]:null;
-if(auto||!ms.some(m=>m[0]===met))met=(best?best[1]:ms[0])[0];const m=ms.find(m=>m[0]===met),rec=REC.filter(q=>ks.includes(q[1])),half=ts.length<4?Math.ceil(rec.length/2):rec.length;
+if(auto||!ms.some(m=>m[0]===met))met=(best?best[1]:ms[0])[0];const m=ms.find(m=>m[0]===met),rec=REC.filter(q=>ks.includes(q[1])&&(q[1]!==8||T.some(t=>t[who]?.[8]))),half=ts.length<4?Math.ceil(rec.length/2):rec.length;
 const tab=q=>q.length?`<div class="scroll"><table class="tt"><tr><th></th>${th}</tr>${q.map(e=>`<tr><td>${e[0]}</td>${T.map((t,i)=>`<td>${has[i](e[1])?(t[who]?.[e[1]]?e[2](t[who][e[1]]):0):'—'}</td>`).join('')}</tr>`).join('')}</table></div>`:'';
 $('ana').innerHTML=`<h2 class="pn">${E(who)}</h2>`+(best?`<div class="best"><div><small>いちばん伸びたところ</small><b>${best[1][0]}</b></div><p><span>${pc(best[2].p)}</span><i>→</i><strong>${pc(best[3].p)}</strong></p></div>`:one||`<p class="note">最初と最後の大会で、${MINN}本以上あって伸びた項目はまだありません。</p>`)+
 `<div class="f mt" id="met">${ms.map(q=>`<button data-m="${q[0]}" aria-pressed="${q[0]===met}">${q[0]}</button>`).join('')}</div><h3>大会ごとの${met}</h3>${line(ts,P(m),who+' '+met)}<h3 style="margin-top:18px">ぜんぶの記録</h3><div class="rec">${tab(rec.slice(0,half))}${tab(rec.slice(half))}</div>`+(best?`<p class="note">「いちばん伸びたところ」は、最初と最後の大会でどちらも${MINN}本以上ある項目から選んでいます。</p>`:'')+nt}
