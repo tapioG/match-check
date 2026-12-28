@@ -212,16 +212,25 @@ function player(){if(ready){cue();return}if(begun)return;begun=true;vid=M[gi].y;
 window.onYouTubeIframeAPIReady=()=>{yt=new YT.Player('yt',{videoId:vid,playerVars:{playsinline:1,rel:0,start:Math.floor(at()),origin:location.origin},events:{onReady:()=>{clearTimeout(w);ready=true;$('vid').classList.remove('bad');if(vid!==M[gi].y)cue()},onError:()=>bad('この動画は埋め込みが許可されていないか、非公開のため再生できません。')}})};
 const s=document.createElement('script');s.src='https://www.youtube.com/iframe_api';s.onerror=()=>{clearTimeout(w);bad()};document.head.append(s)}
 /* ---- 送る・受け取る ---- */
-$('link').onclick=async()=>{if(!pw){alertBar('届いたリンクを開いてから、もう一度押してください。');return}const t=location.origin+location.pathname+'?openExternalBrowser=1#m='+await enc({v:3,m:M,h:H},pw);try{await navigator.clipboard.writeText(t);alertBar('リンクをコピーしました。相手が開くと、判断した結果が合わさります。')}catch(e){$('out').hidden=false;$('out').value=t;$('out').select();alertBar('下の文字を長押ししてコピーしてください。')}};
-async function arrive(){const h=location.hash;if(!h.startsWith('#m='))return false;const c=h.slice(3),stop=t=>{history.replaceState(null,'',location.pathname);route();alertBar(t)};let d=null,w=pw;try{if(un64(c).length<50)throw 0}catch(e){stop('リンクが途中で切れているようです。もう一度コピーして開いてください。');return true}
+$('link').onclick=async()=>{if(!pw){alertBar('届いたリンクを開いてから、もう一度押してください。');return}const t=location.origin+location.pathname+'?openExternalBrowser=1#m='+await enc({v:3,m:lkey?[]:M,h:H},pw);try{await navigator.clipboard.writeText(t);alertBar('リンクをコピーしました。相手が開くと、判断した結果が合わさります。')}catch(e){$('out').hidden=false;$('out').value=t;$('out').select();alertBar('下の文字を長押ししてコピーしてください。')}};
+/* 短いリンク: 暗号のデータはdata.txtにあり、リンクの鍵と合言葉の両方で開く */
+let lkey='';try{lkey=localStorage.getItem('check-key')||''}catch(e){}
+const getData=async()=>{const q=await fetch('data.txt',{cache:'no-cache'});if(!q.ok)throw 0;return(await q.text()).trim()},openData=(c,k,w)=>dec(c,w.normalize('NFKC').trim()+'|'+k);
+async function arriveKey(k){const stop=t=>{history.replaceState(null,'',location.pathname);route();alertBar(t)};if(!/^[\w-]{22}$/.test(k)){stop('リンクが途中で切れているようです。もう一度コピーして開いてください。');return}
+let c;try{c=await getData()}catch(e){stop('試合を読み込めませんでした。通信を確かめて、もう一度リンクを開いてください。');return}
+let w=pw,d=w?await openData(c,k,w).catch(()=>null):null,n='試合を開くための合言葉を入力してください。';while(!d){w=await ask('合言葉',n,1);if(!w){stop('合言葉がないと開けません。もう一度リンクを開いてください。');return}d=await openData(c,k,w).catch(()=>null);n='開けませんでした。合言葉が違うか、リンクが途中で切れています。'}
+if(w!==pw)setPw(w);lkey=k;try{localStorage.setItem('check-key',k)}catch(e){}merge(cleanM(d.m),cleanH(d.h));old();save();stop('試合を読み込みました。')}
+async function refresh(){if(!lkey||!pw)return;try{const d=await openData(await getData(),lkey,pw),m=cleanM(d.m).filter(g=>{const o=M.find(x=>x.i===g.i);return!o||g.v>o.v});if(!m.length)return;merge(m,{});save();if(!$('v2').hidden)draw();else if(!$('v3').hidden)ana();else{list();alertBar('新しい試合や判定を読み込みました。')}}catch(e){}}
+async function arrive(){const hk=location.hash;if(hk.startsWith('#k=')){await arriveKey(hk.slice(3));return true}
+const h=location.hash;if(!h.startsWith('#m='))return false;const c=h.slice(3),stop=t=>{history.replaceState(null,'',location.pathname);route();alertBar(t)};let d=null,w=pw;try{if(un64(c).length<50)throw 0}catch(e){stop('リンクが途中で切れているようです。もう一度コピーして開いてください。');return true}
 if(w)d=await dec(c,w).catch(()=>null);let n='試合を開くための合言葉を入力してください。';while(!d){w=await ask('合言葉',n,1);if(!w){stop('合言葉がないと開けません。もう一度リンクを開いてください。');return true}d=await dec(c,w).catch(()=>null);n='開けませんでした。合言葉が違うか、リンクが途中で切れています。'}
 if(w!==pw)setPw(w);if(d.v!==3){stop('これは古いリンクです。新しいリンクを開いてください。');return true}
-try{merge(cleanM(d.m),cleanH(d.h));old();save();stop('試合を読み込みました。')}catch(e){stop('リンクの中身を読み取れませんでした。')}return true}
+try{merge(cleanM(d.m),cleanH(d.h));old();save();stop(M.length?(d.m.length?'試合を読み込みました。':'相手の判断を合わせました。'):'先に、試合のリンクを開いてください。')}catch(e){stop('リンクの中身を読み取れませんでした。')}return true}
 /* 前の版でこのブラウザに保存した判断を引き継ぐ */
 function old(){try{const a=JSON.parse(localStorage.getItem('check-v2'))||[];if(localStorage.getItem('check-old'))return;for(const o of a)for(const g of M)if(g.y===o.y)for(const s of g.s)for(const r of s.r){const q=o.r.find(x=>x[0]===r[0]),k=key(g,s,r);if(q&&q[2]&&!H[k])H[k]=[1,1,int(!!q[1]),playsH(q[3].map(p=>[p[0],g.p.indexOf(o.p[p[1]]),p[2]]),1)]}localStorage.setItem('check-old','1')}catch(e){}}
 try{const d=JSON.parse(localStorage.getItem('check-v3'));if(d)merge(cleanM(d.m),cleanH(d.h))}catch(e){}
 addEventListener('storage',e=>{if(e.key!=='check-v3'||!e.newValue)return;try{const d=JSON.parse(e.newValue);merge(cleanM(d.m),cleanH(d.h));if(!$('v2').hidden){cur=Math.min(cur,Rw().length-1);draw()}else if(!$('v3').hidden)ana();else list()}catch(x){}});
-arrive().then(ok=>{if(!ok)route()});addEventListener('hashchange',()=>{if(location.hash.startsWith('#m='))arrive();else route()});
+arrive().then(ok=>{if(!ok){route();refresh()}});addEventListener('hashchange',()=>{if(/^#[mk]=/.test(location.hash))arrive();else route()});
 }
 </script>
 </body>
