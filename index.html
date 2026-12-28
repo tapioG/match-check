@@ -107,8 +107,8 @@ if(cur)S[cur-1].w=k==='サーブ';if(S[cur+1])r.w=S[cur+1].x[0]?.k==='サーブ'
 $('flt').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(b){flt=b.dataset.f;rest()}});
 $('kind').innerHTML=K.map(k=>`<option${k==='カット'?' selected':''}>${k}</option>`).join('');$('kind').onchange=$('scope').onchange=tb;
 $('match').onchange=e=>open(+e.target.value);
-$('link').onclick=async()=>{if(!pw){const w=await ask('合言葉を決める','リンクを開く人が入力します。10文字以上で、推測されにくいものにしてください。',10);if(!w)return;setPw(w)}put(location.origin+location.pathname+'?openExternalBrowser=1#m='+await enc(M(),pw),'リンクをコピーしました。合言葉は、リンクとは別に伝えてください。')};
-$('pwd').onclick=async()=>{const w=await ask('合言葉を変える','次に作るリンクから変わります。前に送ったリンクは、前の合言葉で開けます。',10);if(w){setPw(w);$('msg').textContent='合言葉を変えました。'}};
+$('link').onclick=async()=>{if(!pw){const w=await ask('合言葉を決める','リンクを開く人が入力します。4文字以上にしてください。',4);if(!w)return;setPw(w)}put(location.origin+location.pathname+'?openExternalBrowser=1#m='+await enc(M(),pw),'リンクをコピーしました。合言葉は、リンクとは別に伝えてください。')};
+$('pwd').onclick=async()=>{const w=await ask('合言葉を変える','次に作るリンクから変わります。前に送ったリンクは、前の合言葉で開けます。',4);if(w){setPw(w);$('msg').textContent='合言葉を変えました。'}};
 $('copy').onclick=()=>put(`【${M().n}】確認済み ${M().r.filter(r=>r.ok).length}/${M().r.length}\n`+M().r.map(r=>`${T(r.t)} ${r.w?'得点':'失点'} ${r.x.map(p=>`${p.k} ${p.p||'?'} ${p.g||'?'}`).join('、')}${r.ok?' 済':''}`).join('\n'),'コピーしました。');
 $('del').onclick=()=>twice('del','この試合の記録が消えます。消す場合は、もう一度押してください。',()=>{L.splice(m,1);save();$('msg').textContent='消しました。';open(0)});
 const form=()=>{const p=M()?.p||[];$('fp').innerHTML=[0,1,2,3,4,5].map(i=>`<input id="fp${i}" maxlength="20" aria-label="選手${i+1}" value="${E(p[i]||'')}">`).join('');$('fe').textContent='';$('dlg').showModal()};
@@ -126,7 +126,7 @@ const s=document.createElement('script');s.src='https://www.youtube.com/iframe_a
 const bad=t=>{open(m);$('msg').textContent=t;document.querySelector('.empty p').textContent=t};
 async function arrive(){const h=location.hash;if(!h.startsWith('#m='))return false;const c=h.slice(3);let d=null,w=pw;try{const a=un64(c);if(a.length<50)throw 0}catch(e){history.replaceState(null,'',location.pathname);bad('リンクが途中で切れているようです。もう一度コピーして開いてください。');return true}
 if(w)d=await dec(c,w).catch(()=>null);let n='この試合を開くための合言葉を入力してください。';while(!d){w=await ask('合言葉',n,1);if(!w){bad('合言葉がないと開けません。もう一度リンクを開いてください。');return true}d=await dec(c,w).catch(()=>null);n='開けませんでした。合言葉が違うか、リンクが途中で切れています。'}
-history.replaceState(null,'',location.pathname);if(!pw)setPw(w);const i=L.findIndex(o=>o.id===d.id);
+history.replaceState(null,'',location.pathname);if(w!==pw)setPw(w);const i=L.findIndex(o=>o.id===d.id);
 if(i<0){L.push(d);save();open(L.length-1)}else{open(i);if(JSON.stringify(pack(L[i]))!==JSON.stringify(pack(d))){pend=d;$('arrt').textContent=`「${d.n}」は、もう入っています。`;$('arr').hidden=false}}return true}
 $('arry').onclick=()=>{L[m]=pend;save();$('arr').hidden=true;open(m)};$('arrn').onclick=()=>{$('arr').hidden=true};
 try{L=(JSON.parse(localStorage.getItem('check-v2'))||[]).map(unpack)}catch(e){L=[]}
