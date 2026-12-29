@@ -228,7 +228,7 @@ const put=(w,x,none)=>{const k=key(M[gi],S(),Rw()[cur]);H[k]=[...nxt(H[k]),x.len
 /* 判断したプレーに、名前と時刻を付ける。ちがう人の判断を直す時は前の判断を残す */
 const mark=(p,ok)=>{if(p[3]&&p[4]&&p[4]!==me&&!ok)p[6]=prevs(p[6]||[],[[p[4],p[1],p[2]]]);p[3]=ok?1:0;p[4]=me;p[5]=Math.max(Date.now(),(p[5]||0)+1);p[6]=p[6]||[]};
 /* 最後まで来たら、黙って最初へ戻らずに止まる。fin=止まった時刻。決定の連打で通り過ぎないよう、少しの間は押しても進まない */
-let fin=0,goAll=false;const left=j=>flat(M[gi],M[gi].s[j]).filter(o=>o.q).length,finOn=()=>{fin=Date.now();warn=0;adding=false;chg=false;if(ready)yt.pauseVideo();draw();document.querySelector('.pane').scrollTop=0},
+let fin=0,goAll=false;const left=j=>flat(M[gi],M[gi].s[j]).filter(o=>o.q).length,finOn=()=>{scStop();fin=Date.now();warn=0;adding=false;chg=false;if(ready)yt.pauseVideo();draw();document.querySelector('.pane').scrollTop=0},
 fwd=(n,gone)=>{const o=flat(M[gi],S()).slice(n).find(o=>!(gone&&o.gone)&&inF(o));if(!o)return finOn();pick(o.i,o.op);if(innerWidth>=900)document.querySelector('.it.on')?.scrollIntoView({block:'nearest'})};
 const finL=()=>{const s=M[gi].s,o=[],n=left(si),nx=si+1<s.length?si+1:-1,ot=s.map((_,j)=>j).filter(j=>j!==si&&left(j)).sort((a,b)=>(a<si)-(b<si)||a-b)[0],ad=(a,t,m)=>o.push([a,t,m]),nc=cntS(M[gi],S()).c,ox=flt==='c'&&consN();if(flt==='c'){if(nc)ad('c '+si,`相談の${nc}か所をもう一度`,'まだ決まっていない所');if(ox)ad('cx 0','次の相談へ',`${gname(M[ox.a])}戦 ${M[ox.a].s[ox.b].n}セット目`);ad('l','試合一覧へ','');return o}
 if(n)ad('q '+si,`残りの${n}か所へ`,'このセットの、まだ判断していない所');if(flt==='all'){if(nx>=0)ad('s '+nx,`${s[nx].n}セット目へ`,'最初のプレーから')}else if(ot!==undefined)ad('q '+ot,`${s[ot].n}セット目へ`,`判断が必要 ${left(ot)}か所`);if(nc)ad('c '+si,`相談の${nc}か所を見る`,'');if(!n&&uns(M[gi],S()))ad('u '+si,`未確認の${uns(M[gi],S())}か所を見る`,'AIの判定のまま、人がまだ見ていない所');ad('l','試合一覧へ','');ad('a','このセットの最初に戻る','');return o};
@@ -281,12 +281,11 @@ const fit=()=>{const p=document.querySelector('.pane');if(innerWidth>=900&&!$('v
 /* 動画は、選んだプレーの何秒前から見るか(はじめは1.5秒前。変えたら覚えておく) */
 let pre=1.5;let post=3;try{const q=+localStorage.getItem('check-post');if([2,3,5,7,10].includes(q))post=q}catch(e){}$('post').value=post;$('post').onchange=e=>{post=+e.target.value;try{localStorage.setItem('check-post',post)}catch(z){}};
 try{const q=+localStorage.getItem('check-pre');if([1,1.5,2,3,5].includes(q))pre=q}catch(e){}
-/* 頭に戻すと、YouTubeが題名やボタンを約3.5秒重ねる(消す方法はない)。指の画面では、消えてからプレーが始まるように4秒前から */
-const touch=()=>matchMedia('(pointer:coarse)').matches,lead=()=>touch()?Math.max(pre,4*[1,.5,.25][slw]):pre,at=()=>{const r=Rw()[cur],o=items(M[gi],S(),r).find(z=>z.op===op);return Math.max(0,(ral?r[0]:o?o.t:r[0])-lead())};
+const touch=()=>matchMedia('(pointer:coarse)').matches,at=()=>{const r=Rw()[cur],o=items(M[gi],S(),r).find(z=>z.op===op);return Math.max(0,(ral?r[0]:o?o.t:r[0])-pre)};
 /* 指で使う画面では、YouTube側のボタンを出さない(くり返すたびに出て、プレーが隠れる。12/30 依頼)。再生・停止は動画を押す、移動は下のシークバー */
 const yv=()=>touch()?{controls:0,fs:0,iv_load_policy:3}:{};
 let ral=false;const ralSet=v=>{ral=v;$('sv').setAttribute('aria-pressed',v)},vnow=()=>ready&&vid===M[gi]?.y?Math.round(yt.getCurrentTime()*10)/10:0;
-const draw=()=>{sets();ed();rows();fit()},seek=()=>{if(ready&&vid===M[gi].y&&Rw()[cur]){yt.seekTo(at(),true);yt.playVideo()}},pick=(i,o)=>{fin=0;sel='';askO=false;askT='';ralSet(false);warn=0;ptc='';chg=false;cur=i;op=o;adding=false;draw();document.querySelector('.pane').scrollTop=0;seek()};
+const draw=()=>{sets();ed();rows();fit()},seek=()=>{if(ready&&vid===M[gi].y&&Rw()[cur]){if(touch()&&lpm==='l'&&yt.getPlayerState()===1&&plS&&performance.now()-plS>3900){yt.pauseVideo();scC=vid;scRun(at());return}if(scOK()){scRun(at());return}scStop();plS=0;yt.seekTo(at(),true);yt.playVideo()}},pick=(i,o)=>{fin=0;sel='';askO=false;askT='';ralSet(false);warn=0;ptc='';chg=false;cur=i;op=o;adding=false;draw();document.querySelector('.pane').scrollTop=0;seek()};
 $('dec').addEventListener('click',e=>{const b=e.target.closest('[data-n]');if(b)step(+b.dataset.n);else act(e)});const act=e=>{const b=e.target.closest('[data-a]');if(!b)return;let [a,i,j]=b.dataset.a.split(' ');if(a==='no'||a==='nt'){sel=sel===a?'':a;warn=0;chg=false;ed();return}if(a==='ok'&&sel){a=sel;i=op}sel='';let [w,x]=now(Rw()[cur]);x=x.map(p=>[p[0],p[1],p[2],int(!!p[3]),p[4]||'',p[5]||0,(p[6]||[]).map(q=>[...q]),p[7]||0]);
 if(a==='pt'){ptc=i||'';warn=0;ed();$('ed').querySelector('.pt')?.scrollIntoView({block:'nearest'});return}
 if(a==='ptreset'){const k=key(M[gi],S(),Rw()[cur]);const r0=Rw()[cur],t0=nxt(H[k]);H[k]=[...t0,0,r0[1],r0[2].map(p=>[p[0],p[1],p[2],0,me,t0[0],[],0])];ptc='';save();push();op=items(M[gi],S(),Rw()[cur])[0].op;draw();return}
@@ -426,7 +425,7 @@ $('ana').onclick=e=>{const b=e.target.closest('button,[data-x]');if(!b)return;co
 let rw=0;addEventListener('resize',()=>{if(!$('v3').hidden&&innerWidth!==rw){rw=innerWidth;if(an.m==='t')ana()}});
 /* ---- 画面の切り替え ---- */
 function route(){const h=location.hash,m=h.match(/^#\/g\/(\d+)\/(\d+)$/),v=m&&M[+m[1]]?.s[+m[2]]?2:h==='#/a'?3:1;for(const i of[1,2,3])$('v'+i).hidden=i!==v;document.body.classList.toggle('wide',v===2);document.querySelectorAll('[data-go]').forEach(b=>b.toggleAttribute('aria-current',false));document.querySelector(`[data-go="${v===3?'#/a':'#/'}"]`).setAttribute('aria-current','page');
-if(v!==2&&ready)yt.pauseVideo();if(v!==2&&bigOn())$('big').click();if(v!==3)avStop();document.body.classList.toggle('ls',v===1);if(v===1){list();$('gs').scrollTop=top1}if(v===2)openGame(+m[1],+m[2]);if(v===3)ana();scrollTo(0,0)}
+if(v!==2&&ready){scStop();yt.pauseVideo()}if(v!==2&&bigOn())$('big').click();if(v!==3)avStop();document.body.classList.toggle('ls',v===1);if(v===1){list();$('gs').scrollTop=top1}if(v===2)openGame(+m[1],+m[2]);if(v===3)ana();scrollTo(0,0)}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b){if(location.hash===b.dataset.go)route();else location.hash=b.dataset.go}});
 $('games').onclick=e=>{const t=e.target.closest('[data-k]');if(t){const k=t.dataset.k;if(sk===k)sd=-sd;else{sk=k;sd=1}relist();$('games').querySelector(`[data-k="${k}"]`)?.focus();return}const b=e.target.closest('[data-g]');if(!b)return;const g=M[+b.dataset.g],s=g.s.findIndex(s=>{const c=cntS(g,s);return c.q||c.c}),s2=s<0?g.s.findIndex(z=>most(g,z)):s;location.hash=`#/g/${b.dataset.g}/${Math.max(0,s2)}`};
 /* 画面が新しくなったら知らせる(開いたままだと古い画面のままになるため) */
@@ -453,14 +452,22 @@ let skSig='';const skTag=(a,e)=>{const el=$('skm'),W=el.clientWidth,L=items(M[gi
 const at2=t=>11+(W-22)*Math.max(0,Math.min(1,(t-a)/(e-a)));el.innerHTML=L.map(o=>`<button class="k${o.p[0]}${o.q||o.c?' q':''}" data-o="${o.op}" aria-pressed="${o.op===op}" title="${E(K[o.p[0]]+' '+say(M[gi],o.p))}">${K[o.p[0]]}</button>`).join('')+L.map(o=>`<i class="k${o.p[0]}" style="left:${at2(o.t)}px"></i>`).join('');
 const B=[...el.querySelectorAll('button')],w=B.map(b=>b.offsetWidth),x=L.map((o,i)=>at2(o.t)-w[i]/2);for(let i=0;i<x.length;i++)x[i]=Math.max(x[i],i?x[i-1]+w[i-1]+4:0);for(let i=x.length-1;i>=0;i--)x[i]=Math.min(x[i],(i<x.length-1?x[i+1]-4:W)-w[i]);B.forEach((b,i)=>{b.style.left=Math.max(0,x[i])+'px'})};
 /* 5秒前: いま映っている所から5秒戻る。この点の先頭より前には戻らない */
-$('b5').onclick=()=>{if(!ready||vid!==M[gi]?.y)return;const t=Math.max(skR()[0],yt.getCurrentTime()-5);lpt=t;yt.seekTo(t,true);yt.playVideo();skPos(t)};
+$('b5').onclick=()=>{if(!ready||vid!==M[gi]?.y)return;const t=Math.max(skR()[0],(scI?scT:yt.getCurrentTime())-5);if(scOK()){lpt=t;scRun(t);return}scStop();lpt=t;yt.seekTo(t,true);yt.playVideo();skPos(t)};
 $('skm').onclick=e=>{const b=e.target.closest('[data-o]');if(!b)return;if(+b.dataset.o===op)seek();else pick(cur,+b.dataset.o)};
 let skOn=false;const skR=()=>{const R=Rw(),r=R[cur],nx=R[cur+1]?.[0]??1e9,a=Math.max(0,Math.min(r[0]-3,at())),e=Math.max(endAt()+1,r[4]?r[4]+4:Math.min(nx-1,r[0]+25));return[a,e]},
 skSet=()=>{const k=$('sk'),r=Rw()?.[cur];if(!r)return;const[a,e]=skR(),p=t=>Math.max(0,Math.min(100,(t-a)/(e-a)*100)).toFixed(1)+'%';k.min=a;k.max=e;k.style.setProperty('--a',p(at()));k.style.setProperty('--b',p(endAt()));skTag(a,e)},skPos=t=>{if(!skOn)$('sk').value=t};
 /* 動かしている間も、離したあとも、止めたまま(その場面を見るため。再生は動画を押すかスペース) */
-$('sk').oninput=e=>{if(!ready||vid!==M[gi]?.y)return;skOn=true;lpt=+e.target.value;yt.seekTo(lpt,true);yt.pauseVideo()};$('sk').onchange=e=>{skOn=false;if(ready){lpt=+e.target.value;yt.seekTo(lpt,true);yt.pauseVideo()}e.target.blur()};
+$('sk').oninput=e=>{if(!ready||vid!==M[gi]?.y)return;scStop();skOn=true;lpt=+e.target.value;yt.seekTo(lpt,true);yt.pauseVideo()};$('sk').onchange=e=>{skOn=false;if(ready){lpt=+e.target.value;yt.seekTo(lpt,true);yt.pauseVideo()}e.target.blur()};
 setInterval(()=>{if(!ready||$('v2').hidden||vid!==M[gi]?.y||!Rw()[cur])return;skSet();skPos(yt.getCurrentTime())},120);
-setInterval(()=>{if(!ready||$('v2').hidden||lpm==='n'||vid!==M[gi]?.y||!Rw()[cur]||yt.getPlayerState()!==1){return}const n=yt.getCurrentTime(),e=endAt(),was=lpt;lpt=n;if(was<e&&n>=e&&n-was<1.5&&n>was){if(lpm==='l')yt.seekTo(at(),true);else yt.pauseVideo()}},120);
+/* スマホのくり返し「送り再生」(12/30 依頼): YouTubeは「再生」が始まるたびに題名やボタンを約3.5秒重ねる。止めたまま場面を動かせば出ない(実測)。
+   1回目はふつうに再生し、ボタンが消えてから止める → 2回目からは止めたまま0.1秒ずつ進める(音は出ない)。動画を押すと止まり、もう一度押すとふつうの再生 */
+let scI=0,scG=0,scT=0,scL=0,scW=0,scC='',plS=0,scE=false;
+const scOK=()=>touch()&&lpm==='l'&&scC&&scC===vid&&ready&&yt.getPlayerState()!==1,scStop=()=>{clearInterval(scI);scI=0;scE=false},
+scRun=t=>{scStop();scT=t;scL=performance.now();scW=scL+350;scG=scL+900;yt.seekTo(t,true);skPos(t);scI=setInterval(()=>{const n=performance.now(),d=Math.min(.4,(n-scL)/1000);scL=n;
+if($('v2').hidden||fin||lpm!=='l'||vid!==M[gi]?.y||!Rw()[cur]||document.hidden){scStop();return}
+if(yt.getPlayerState()===1){if(n<scG)return;scStop();scC='';yt.pauseVideo();return}
+if(n<scW)return;scT+=d*[1,.5,.25][slw];if(scT>=endAt()){scT=at();scW=n+350}lpt=scT;yt.seekTo(scT,true);skPos(scT)},100)};
+setInterval(()=>{if(!ready||$('v2').hidden||lpm==='n'||vid!==M[gi]?.y||!Rw()[cur]||yt.getPlayerState()!==1){plS=0;return}if(!plS)plS=performance.now();if(scE){if(performance.now()-plS>3900){yt.pauseVideo();scC=vid;scE=false;const t=at();scRun(t)}return}const n=yt.getCurrentTime(),e=endAt(),was=lpt;lpt=n;if(was<e&&n>=e&&n-was<1.5&&n>was){if(lpm==='l'){if(touch())scE=true;else yt.seekTo(at(),true)}else yt.pauseVideo()}},120);
 $('sv').onclick=()=>{ralSet(!ral);seek()};$('slow').onclick=()=>{if(!ready)return;slw=(slw+1)%3;yt.setPlaybackRate([1,.5,.25][slw]);spd($('slow'),slw)};
 /* キーボード。日本語入力がオンでも効くように、押したキーの位置で見る */
 addEventListener('keydown',e=>{if($('v2').hidden||document.querySelector('dialog[open]')||e.ctrlKey||e.metaKey||e.altKey||e.target.closest('input,select,textarea'))return;const on=e.target.closest('button,a,summary'),c=e.code;if(on&&(c==='Enter'||c==='Space'||c==='NumpadEnter'))return;
@@ -468,7 +475,7 @@ const hit=q=>{const b=document.querySelector(q);if(b&&!b.disabled&&!(b.closest('
 /* マウスで押した後や動画に触った後も、キーが効くようにする */
 $('v2').addEventListener('click',e=>{if(e.detail)e.target.closest('button')?.blur()});addEventListener('blur',()=>setTimeout(()=>{const f=document.activeElement;if(!$('v2').hidden&&f?.tagName==='IFRAME'){f.blur();focus()}},300));
 const bad=t=>{if(t)$('bad').textContent=t;$('vid').classList.add('bad')};let begun=false;
-const cue=()=>{const y=M[gi].y,t=at();$('vid').classList.remove('bad');if(vid!==y){vid=y;yt.cueVideoById(y,t)}else{yt.seekTo(t,true);yt.pauseVideo()}};
+const cue=()=>{scStop();const y=M[gi].y,t=at();if(vid!==y)scC='';$('vid').classList.remove('bad');if(vid!==y){vid=y;yt.cueVideoById(y,t)}else{yt.seekTo(t,true);yt.pauseVideo()}};
 const ytQ=[];function ytApi(ok,ng){if(window.YT&&YT.Player){ok();return}ytQ.push([ok,ng]);if(ytQ.length>1)return;window.onYouTubeIframeAPIReady=()=>ytQ.splice(0).forEach(q=>q[0]());const s=document.createElement('script');s.src='https://www.youtube.com/iframe_api';s.onerror=()=>{s.remove();ytQ.splice(0).forEach(q=>q[1]?.())};document.head.append(s)}
 function player(){if(ready){cue();return}if(begun)return;begun=true;vid=M[gi].y;const w=setTimeout(()=>{if(!ready)bad()},12000);
 ytApi(()=>{yt=new YT.Player('yt',{videoId:vid,playerVars:{...yv(),playsinline:1,rel:0,start:Math.floor(at()),origin:location.origin},events:{onReady:()=>{clearTimeout(w);ready=true;$('vid').classList.remove('bad');if(vid!==M[gi].y)cue()},onError:()=>bad('この動画は埋め込みが許可されていないか、非公開のため再生できません。')}})},()=>{clearTimeout(w);bad()})}
@@ -476,7 +483,7 @@ ytApi(()=>{yt=new YT.Player('yt',{videoId:vid,playerVars:{...yv(),playsinline:1,
 let y2=null,r2=false,av=null,sl2=0;
 const avStop=()=>{if(av){av=null;if(r2)y2.pauseVideo()}$('av').hidden=true;$('al').classList.remove('two')},avSeek=()=>{if(r2&&av){y2.seekTo(av.t,true);y2.playVideo()}},rbSet=()=>{const k=an.m==='h'&&an.h==='best'&&av?.k;$('rb').hidden=!k;if(k)for(const b of $('rb').children)if(b.dataset.q)b.setAttribute('aria-pressed',rtMine(k)===+b.dataset.q)},avMark=()=>{rbSet();for(const b of $('ana').querySelectorAll('.fd'))b.classList.toggle('on',!!av&&b.dataset.j===av.j)};
 function avOpen(b){const j=b.dataset.j,[g,si2,i,o]=j.split('|').map(Number),G1=M[g],r=G1.s[si2].r[i],it=items(G1,G1.s[si2],r).find(z=>z.op===o),y=G1.y,first=$('av').hidden,top=b.getBoundingClientRect().top,old=av?.y;
-av={j,y,k:b.dataset.r||'',t:Math.max(0,(b.dataset.a?+b.dataset.a:it?it.t:r[0])-(touch()?4:3))};$('av').hidden=false;$('al').classList.add('two');avMark();$('ac').innerHTML=[...b.querySelector('span').children].filter(z=>z.tagName==='B').map(z=>z.outerHTML).join('')+' '+E([...b.querySelectorAll('small,.gm')].map(z=>z.textContent).join(' '));
+av={j,y,k:b.dataset.r||'',t:Math.max(0,(b.dataset.a?+b.dataset.a:it?it.t:r[0])-3)};$('av').hidden=false;$('al').classList.add('two');avMark();$('ac').innerHTML=[...b.querySelector('span').children].filter(z=>z.tagName==='B').map(z=>z.outerHTML).join('')+' '+E([...b.querySelectorAll('small,.gm')].map(z=>z.textContent).join(' '));
 if(first)scrollBy(0,b.getBoundingClientRect().top-top);const c=b.getBoundingClientRect(),lim=innerWidth<900?$('av').getBoundingClientRect().bottom:$('v3').parentElement.previousElementSibling.offsetHeight;if(c.top<lim+4)scrollBy(0,c.top-lim-8);else if(c.bottom>innerHeight)scrollBy(0,c.bottom-innerHeight+8);
 if(r2){old===y?avSeek():(y2.loadVideoById(y,av.t),sl2&&y2.setPlaybackRate([1,.5,.25][sl2]))}else if(!y2)ytApi(()=>{if(y2||!av)return;const v0=av.y;y2=new YT.Player('yt2',{videoId:v0,playerVars:{...yv(),playsinline:1,rel:0,autoplay:1,start:Math.floor(av.t),origin:location.origin},events:{onReady:()=>{r2=true;if(av)av.y===v0?avSeek():y2.loadVideoById(av.y,av.t)},onError:()=>{$('ac').textContent='この動画は再生できませんでした。'}}})},()=>{$('ac').textContent='動画を表示できませんでした。通信を確かめて、ページを開き直してください。'})}
 /* 選ぶと次の場面へ。並び順は、見ている間は変えない(次に開いた時に変わる) */
