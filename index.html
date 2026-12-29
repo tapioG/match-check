@@ -449,7 +449,8 @@ $('b5').onclick=()=>{if(!ready||vid!==M[gi]?.y)return;const t=Math.max(skR()[0],
 $('skm').onclick=e=>{const b=e.target.closest('[data-o]');if(!b)return;if(+b.dataset.o===op)seek();else pick(cur,+b.dataset.o)};
 let skOn=false;const skR=()=>{const R=Rw(),r=R[cur],nx=R[cur+1]?.[0]??1e9,a=Math.max(0,r[0]-3),e=Math.max(endAt()+1,r[4]?r[4]+4:Math.min(nx-1,r[0]+25));return[a,e]},
 skSet=()=>{const k=$('sk'),r=Rw()?.[cur];if(!r)return;const[a,e]=skR(),p=t=>Math.max(0,Math.min(100,(t-a)/(e-a)*100)).toFixed(1)+'%';k.min=a;k.max=e;k.style.setProperty('--a',p(at()));k.style.setProperty('--b',p(endAt()));skTag(a,e)},skPos=t=>{if(!skOn)$('sk').value=t};
-$('sk').oninput=e=>{if(!ready||vid!==M[gi]?.y)return;if(!skOn){skOn=true;yt.pauseVideo()}lpt=+e.target.value;yt.seekTo(lpt,true)};$('sk').onchange=e=>{skOn=false;if(ready){lpt=+e.target.value;yt.seekTo(lpt,true);yt.playVideo()}e.target.blur()};
+/* 動かしている間も、離したあとも、止めたまま(その場面を見るため。再生は動画を押すかスペース) */
+$('sk').oninput=e=>{if(!ready||vid!==M[gi]?.y)return;skOn=true;lpt=+e.target.value;yt.seekTo(lpt,true);yt.pauseVideo()};$('sk').onchange=e=>{skOn=false;if(ready){lpt=+e.target.value;yt.seekTo(lpt,true);yt.pauseVideo()}e.target.blur()};
 setInterval(()=>{if(!ready||$('v2').hidden||vid!==M[gi]?.y||!Rw()[cur])return;skSet();skPos(yt.getCurrentTime())},120);
 setInterval(()=>{if(!ready||$('v2').hidden||lpm==='n'||vid!==M[gi]?.y||!Rw()[cur]||yt.getPlayerState()!==1){return}const n=yt.getCurrentTime(),e=endAt(),was=lpt;lpt=n;if(was<e&&n>=e&&n-was<1.5&&n>was){if(lpm==='l')yt.seekTo(at(),true);else yt.pauseVideo()}},120);
 $('sv').onclick=()=>{ralSet(!ral);seek()};$('slow').onclick=()=>{if(!ready)return;slw=(slw+1)%3;yt.setPlaybackRate([1,.5,.25][slw]);spd($('slow'),slw)};
