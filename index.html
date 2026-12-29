@@ -13,7 +13,7 @@ h1,h2,h3,p{margin:0}h1{font-size:18px}h2{font-size:20px;line-height:1.35}h3{font
 button,select{font:inherit;font-weight:700;min-height:44px;border-radius:8px;border:2px solid var(--line);background:var(--bg);color:var(--ink);padding:4px 12px;cursor:pointer}
 button[aria-pressed=true],button[aria-current=page]{background:var(--blue);border-color:var(--blue);color:#fff}:focus-visible{outline:3px solid var(--yel);outline-offset:1px}
 .go{background:var(--yel);border-color:var(--yel);color:#10233d}
-header{display:flex;gap:8px;align-items:center;padding:8px 14px;background:var(--blue);color:#fff}header h1{flex:1}header button{border-color:#fff8;background:none;color:#fff}header button[aria-current=page]{background:#fff;color:#0b4a94;border-color:#fff}
+header{display:flex;gap:8px;align-items:center;padding:8px 14px;background:var(--blue);color:#fff}header h1{flex:1}#nw{background:var(--yel)!important;color:#10233d!important;border-color:var(--yel)!important}header button{border-color:#fff8;background:none;color:#fff}header button[aria-current=page]{background:#fff;color:#0b4a94;border-color:#fff}
 main{max-width:1280px;margin:auto}.pane{display:contents}section[hidden]{display:none!important}.pad{padding:14px}.note{font-size:14px;color:var(--sub);margin-top:6px}
 .card{display:block;width:100%;text-align:left;font-weight:400;padding:12px 14px;margin-top:10px}.card b{font-size:18px}.card .top{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
 .tag{display:inline-block;background:var(--pale);border-radius:6px;padding:0 8px;font-weight:700}.num{font-variant-numeric:tabular-nums}
@@ -95,7 +95,7 @@ header{z-index:20}body:not(.wide) header{position:sticky;top:0}
 </style>
 </head>
 <body>
-<header><h1>試合チェック</h1><button data-go="#/">試合一覧</button><button data-go="#/a">分析</button></header>
+<header><h1>試合チェック</h1><button id="nw" hidden>新しい版に更新</button><button data-go="#/">試合一覧</button><button data-go="#/a">分析</button></header>
 <main>
 <section id="v1" class="pad"><h2>試合一覧 <span class="cnt2 num" id="cn"></span></h2><details id="fd"><summary id="fdt">しぼりこみ・並べ替え</summary><div class="fil" id="fil" hidden><label>大会<select id="fc"></select></label><label>相手<select id="fo"></select></label><label>この日から<input type="date" id="fa"></label><label>この日まで<input type="date" id="fz"></label><label>判断<select id="fq"><option value="">すべて</option><option value="1">判断が必要</option><option value="0">必要なし</option><option value="w">解析がまだの試合</option></select></label><label class="so">並べ替え<select id="so"></select></label><p class="note num"><span id="fn"></span> <button id="fx" hidden>絞り込みを解除</button></p></div></details><div id="gs"><div id="games"></div>
 <p class="note" id="syn" hidden></p><div class="row" id="tools"><button class="go" id="link">判断した結果をリンクで送る</button></div><p class="note" id="msg" aria-live="polite"></p><textarea id="out" readonly hidden aria-label="コピー用"></textarea></div><nav id="pg" aria-label="ページ" hidden><button data-p="-1">前へ</button><span class="num" id="pgt" aria-live="polite"></span><button data-p="1">次へ</button></nav></section>
@@ -187,11 +187,13 @@ const one=(g,p)=>noT(p)?'<span>トスなし</span>':`<span class="${p[1]<0?'uk':
 const needP=(x,j,a)=>!x[j][3]&&(todo(x,j)||(!same(a,x[j])&&!(x[j][0]===7&&pair(x,j))));
 const tp=(r,k)=>k===0?r[0]:k===1?r[0]+1:Math.max(r[0]+1,(r[4]||r[0]+2)-(k===7?1.5:0));
 const when=t=>{if(t<1e12)return'';const d=new Date(t);return`${d.getMonth()+1}/${d.getDate()} ${d.getHours()}:${String(d.getMinutes()).padStart(2,'0')} `},byP=p=>p[3]&&p[4]?`<small class="by">${when(p[5])}${E(p[4])}</small>`:'',prevT=(g,p)=>(p[6]||[]).map(q=>`${E(q[0])}さん ${q[1]<0?'?':E(nm(g,q[1]))} ${G[p[0]][q[2]]??'?'}`).join('、');
-const items=(g,s,r)=>{const[,x]=nowOf(g,s,r),[m,gone]=align(r[2],x),o=[...x.map((p,j)=>({op:j,p,a:r[2][m[j]],q:needP(x,j,r[2][m[j]])||(!p[3]&&same(r[2][m[j]],p)&&!!hintOf(r,p[0])),t:tp(r,p[0])})),...gone.map(k=>({op:'g'+k,a:r[2][k],gone:1,t:tp(r,r[2][k][0])}))];return o.length?o.sort((a,b)=>a.t-b.t):[{op:-1,t:r[0]}]};
+/* AIのプレーが消えて、人のプレーが増えていたら、種類を変えたものとして組にする */
+const alignK=(a,x)=>{const[m,g]=align(a,x),z=[...g];m.forEach((k,j)=>{if(k<0&&z.length&&x[j][0]!==7&&!noT(x[j])){const q=z.findIndex(i=>a[i][0]!==7);if(q>=0)m[j]=z.splice(q,1)[0]}});return[m,z]};
+const items=(g,s,r)=>{const[,x]=nowOf(g,s,r),[m,gone]=alignK(r[2],x),o=[...x.map((p,j)=>({op:j,p,a:r[2][m[j]],q:needP(x,j,r[2][m[j]])||(!p[3]&&same(r[2][m[j]],p)&&!!hintOf(r,p[0])),t:tp(r,p[0])})),...gone.map(k=>({op:'g'+k,a:r[2][k],gone:1,t:tp(r,r[2][k][0])}))];return o.length?o.sort((a,b)=>a.t-b.t):[{op:-1,t:r[0]}]};
 const flat=(g,s)=>s.r.flatMap((r,i)=>items(g,s,r).map(o=>({...o,i})));
 const cntS=(g,s)=>{const o=flat(g,s).filter(z=>z.p);return{q:o.filter(z=>z.q).length,h:o.filter(z=>z.p[3]).length,n:o.length}},cnt=g=>g.s.map(s=>cntS(g,s)).reduce((a,b)=>({q:a.q+b.q,h:a.h+b.h,n:a.n+b.n}),{q:0,h:0,n:0});
 /* だれの下のボタン: そのプレーが無かった時に押す */
-const NO={5:['スパイクしていない','相手のミスや反則など'],6:['ブロックしていない','相手のミスなど'],7:['セッターのトス','二段トスではない']};
+const NO={5:['スパイクしていない','相手のミスや反則など'],6:['ブロックしていない','相手のミスなど'],7:['セッターのトス','二段トスではない'],3:['トスミスではない','ほかのプレーでの失点など']};
 const HK=[[/トスミス/,3],[/受けた|種類|カット/,1],[/サーブ|エース|入った/,0],[/^二段トスを/,7],[/^ブロック/,6],[/./,5]],hintOf=(r,k)=>(r[3]||'').split('。').filter(t=>t&&HK.find(h=>h[0].test(t))[1]===k).join('。');
 const nxt=a=>[Math.max(Date.now(),(a?.[0]||0)+1)];
 const put=(w,x,none)=>{const k=key(M[gi],S(),Rw()[cur]);H[k]=[...nxt(H[k]),x.length?int(x.every(p=>p[3])):int(!!none),w,x];save();push()};
@@ -200,7 +202,7 @@ const mark=(p,ok)=>{if(p[3]&&p[4]&&p[4]!==me&&!ok)p[6]=prevs(p[6]||[],[[p[4],p[1
 function ed(){const g=M[gi],r=Rw()[cur],[w,x]=now(r),it=items(g,S(),r).find(o=>o.op===op)||items(g,S(),r)[0];op=it.op;const p=it.p,i=op,cause=p&&p[0]===5&&pair(x,i)&&!noT(x[i-1])&&(p[2]===2||p[2]===3),h=p&&it.q?hintOf(r,p[0]):'';
 $('ed').innerHTML=`<div class="kh k${(p||it.a)?.[0]??'x'}"><strong>${p||it.gone?K[(p||it.a)[0]]:'プレーなし'}</strong>${p?`<button class="kc2" data-a="kinds" aria-expanded="${chg}">種類を変える</button>`:''}${h||it.q?`<p>${h?E(h):todo(x,i)?'だれか、結果を選んでください':'直したら、下の黄色いボタンで決定してください'}</p>`:''}</div>`+
 (chg&&p?`<div class="in kk"><p>どのプレーに変えますか?</p><div class="b k">${ORD.filter(k=>k!==p[0]).map(k=>plain(`kind ${i} ${k}`,K[k])).join('')}</div>${lk('kinds','やめる')}</div>`:'')+
-`<div class="meta">${T(it.t)}  ${w?'得点':'失点'} ${score(cur)}${it.a?(it.a[1]<0&&it.a[2]<0?'<p class="ai">AIには分かりませんでした</p>':`<p class="ai">AIの判定<span>${aiT(g,it.a).replace('<small>','(').replace('</small>',')')}</span></p>`):p?'<p class="ai">人が足したプレー</p>':''}</div>`+
+`<div class="meta">${T(it.t)}  ${w?'得点':'失点'} ${score(cur)}${it.a?(it.a[1]<0&&it.a[2]<0?'<p class="ai">AIには分かりませんでした</p>':`<p class="ai">AIの判定<span>${p&&it.a[0]!==p[0]?K[it.a[0]]+' ':''}${aiT(g,it.a).replace('<small>','(').replace('</small>',')')}</span></p>`):p?'<p class="ai">人が足したプレー</p>':''}</div>`+
 (it.a||p?'':'<p class="note">この点には、記録するプレーがありません。</p>')+
 (p&&p[3]&&p[4]?`<p class="ai">人の判定<span>${one(g,p)}</span>${byP(p)}</p>`:'')+
 (it.gone?`<p class="note">${NO[it.a[0]]?NO[it.a[0]][0]+'、と判断しました。':'このプレーは消しました。'}</p><div class="sub">${lk('back '+op.slice(1),'元に戻す')}</div>`:'')+
@@ -221,7 +223,7 @@ const setr=(s,r)=>(s.z||[]).reduce((a,q)=>r[0]>=q[0]?q[1]:a,0);
 const say=(g,p)=>noT(p)?'トスなし':`${p[1]<0?'だれか不明':nm(g,p[1])} ${p[2]<0?'結果不明':p[0]===5&&p[2]===3?'トスが原因':G[p[0]][p[2]]}`;
 function rows(){const g=M[gi],s=S(),L=flat(g,s),c=cntS(g,s);
 $('flt').innerHTML=[['q','判断が必要 '+c.q],['all','全部 '+c.n]].map(([k,l])=>`<button data-f="${k}" aria-pressed="${flt===k}">${l}</button>`).join('');
-$('list').innerHTML='<div class="it h"><span>プレー</span><span>AIの判定</span><span>人の判定</span></div>'+(L.filter(o=>flt==='all'||o.q||kept.has(kid(o))).map(o=>{const r=s.r[o.i],k=(o.p||o.a)?.[0];return`<button class="it${o.q?' q':flt!=='all'?' dn':''}${o.i===cur&&o.op===op?' on':''}" data-i="${o.i}" data-o="${o.op}"><span>${k===undefined?'なし':`<em class="kc k${k}">${K[k]}</em>`}<small>${T(o.t)} ${now(r)[0]?'得点':'失点'} ${score(o.i)}</small></span><span>${o.a?aiT(g,o.a):o.p?'なし':''}</span><span>${o.gone?(o.a[0]===7?'セッターのトス':NO[o.a[0]]?'なし':'消した'):!o.p?(hum(g,s,r)?.[1]?'確認済み':''):o.p[3]?(same(o.a,o.p)?'AIと同じ':one(g,o.p))+byP(o.p):o.q?(same(o.a,o.p)?'<em class="pend">未判断</em>':'途中 '+one(g,o.p)):same(o.a,o.p)?'':one(g,o.p)}</span></button>`}).join('')||'')+(c.q||flt==='all'?'':'<p class="done"><em class="st1 ok">✓ 完了</em> このセットの確認は終わりました。</p>')}
+$('list').innerHTML='<div class="it h"><span>プレー</span><span>AIの判定</span><span>人の判定</span></div>'+(L.filter(o=>flt==='all'||o.q||kept.has(kid(o))).map(o=>{const r=s.r[o.i],k=(o.p||o.a)?.[0];return`<button class="it${o.q?' q':flt!=='all'?' dn':''}${o.i===cur&&o.op===op?' on':''}" data-i="${o.i}" data-o="${o.op}"><span>${k===undefined?'なし':`<em class="kc k${k}">${K[k]}</em>`}<small>${T(o.t)} ${now(r)[0]?'得点':'失点'} ${score(o.i)}</small></span><span>${o.a?(o.p&&o.a[0]!==o.p[0]?`<small>${K[o.a[0]]}</small>`:'')+aiT(g,o.a):o.p?'なし':''}</span><span>${o.gone?(o.a[0]===7?'セッターのトス':NO[o.a[0]]?'なし':'消した'):!o.p?(hum(g,s,r)?.[1]?'確認済み':''):o.p[3]?(same(o.a,o.p)?'AIと同じ':one(g,o.p))+byP(o.p):o.q?(same(o.a,o.p)?'<em class="pend">未判断</em>':'途中 '+one(g,o.p)):same(o.a,o.p)?'':one(g,o.p)}</span></button>`}).join('')||'')+(c.q||flt==='all'?'':'<p class="done"><em class="st1 ok">✓ 完了</em> このセットの確認は終わりました。</p>')}
 const stat=q=>q?`<em class="st1">残り${q}</em>`:'<em class="st1 ok">✓ 完了</em>';
 function sets(){const g=M[gi];$('gt').textContent=`${g.rd} ${g.o}`;$('gi').textContent=`${dd(g)} ${g.c} ${g.l}`;$('sets').innerHTML=g.s.map((s,i)=>`<button data-s="${i}" aria-pressed="${i===si}"><b>${s.n}セット目</b><span class="num">${s.sc.join('-')}</span>${stat(cntS(g,s).q)}</button>`).join('')}
 const fit=()=>{const p=document.querySelector('.pane');if(innerWidth>=900&&!$('v2').hidden)p.style.setProperty('--ph',Math.max(360,innerHeight-Math.max(0,p.parentElement.getBoundingClientRect().top))+'px')};addEventListener('scroll',fit,{passive:true});addEventListener('resize',fit);
@@ -242,7 +244,7 @@ if(a==='ok'){const L=flat(M[gi],S()),n=L.findIndex(o=>o.i===cur&&o.op===op);if(t
 if(a==='no'||a==='nt'){const L=flat(M[gi],S()),n=L.findIndex(o=>o.i===cur&&o.op===op);if(a==='nt'){mark(x[i]);x[i][1]=-1;x[i][2]=2;mark(x[i],1)}else x.splice(+i,1);put(w,x,1);const N=flat(M[gi],S());for(let q=1;q<=N.length;q++){const o=N[(n+q)%N.length];if(!o.gone&&(flt==='all'||o.q)){pick(o.i,o.op);if(innerWidth>=900)document.querySelector('.it.on')?.scrollIntoView({block:'nearest'});return}}op=items(M[gi],S(),Rw()[cur])[0].op;draw();return}
 if(a==='p'){mark(x[i]);x[i][1]=x[i][1]===+j?-1:+j}if(a==='g'){mark(x[i]);x[i][2]=x[i][2]===+j?-1:+j;if(x[i][0]===5)link2(x,+i)}if(a==='why'){mark(x[i]);x[i][2]=+j?3:2;if(x[i-1][2]!==+j){mark(x[i-1]);x[i-1][2]=+j}}
 if(a==='del'){x.splice(+i,1);op=-1}if(a==='back'){const p=[...Rw()[cur][2][+i],0,me,Date.now(),[]],k=x.findIndex(q=>ORD.indexOf(q[0])>ORD.indexOf(p[0])),z=k<0?x.length:k;x.splice(z,0,p);op=z}
-if(a==='reset'){const r=Rw()[cur],[m]=align(r[2],x);{const z=x[i];mark(z);x[i]=[...r[2][m[i]],0,...z.slice(4)]}if(x[i][0]===5)link2(x,+i)}
+if(a==='reset'){const r=Rw()[cur],[m]=alignK(r[2],x);{const z=x[i];mark(z);x[i]=[...r[2][m[i]],0,...z.slice(4)];const y=x[i];x.sort((p,q)=>ORD.indexOf(p[0])-ORD.indexOf(q[0]));op=x.indexOf(y)}if(x[op][0]===5)link2(x,op)}
 if(a==='add'){const n=[+i,-1,G[i].length===1?0:-1,0,me,Date.now(),[]],l=x.findLastIndex(p=>p[0]===5);if(+i===7&&l>=0&&x[l-1]?.[0]!==7){x.splice(l,0,n);link2(x,l);op=l}else{x.push(n);op=x.length-1}adding=false}
 if(a==='win')w=+i;put(w,x);if(a==='del')op=items(M[gi],S(),Rw()[cur])[0].op;draw()};$('ed').addEventListener('click',act);
 $('list').addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(b){const o=b.dataset.o;pick(+b.dataset.i,o[0]==='g'?o:+o);if(innerWidth<900){$('ed').style.scrollMarginTop=$('vid').offsetHeight+'px';$('ed').scrollIntoView({block:'start'})}}});
@@ -320,7 +322,7 @@ if(k==='block'&&p&&p[0]===6)add(a0+b0+(Math.abs(a0-b0)<3?100:0),`${S0}の場面`
 if(k==='end'){const c=low>=4&&i===W.length-1&&a>b;if(c)add(1000+low,`${low}点差を逆転して、${S1}でセットを取った1点`);else if(a0>=T0-3&&b0>=T0-3)add(a0+b0+(i===W.length-1&&a>b?50:0),i===W.length-1&&a>b?`${S1}でセットを取った1点`:`${S0}の場面`)}})
 if(k==='best')for(const h of s.h||[]){let i=s.r.findLastIndex(r=>r[0]<=h[0]+1);if(i<0)i=0;const O=items(g,s,s.r[i]),near=A=>A.reduce((m,q)=>!m||Math.abs(q.t-h[0])<Math.abs(m.t-h[0])?q:m,null),
 /* 人が判断を直したら、名前も合わせる。ドシャット・強打は、そのプレーが消えたり決まっていなかったりしたら出さない */
-m=near(O.filter(q=>q.a&&q.a[1]===h[2]&&[[1,2,4],[6],[5],[0,1,2,3,4,5,6,7]][h[1]]?.includes(q.a[0]))),hard=h[1]===1||h[1]===2;if(m&&hard&&(m.gone||m.p&&m.a[2]===0&&m.p[2]!==0))continue;const who2=m&&m.p?m.p[1]:h[2];L.push({g,s,j,i,v:-h[1],t:h[3],h,p:[0,who2,0],op:(m&&!m.gone?m:near(O)).op,at:h[0]})}}
+m=near(O.filter(q=>q.a&&q.a[1]===h[2]&&[[1,2,4],[6],[5],[0,1,2,3,4,5,6,7]][h[1]]?.includes(q.a[0]))),hard=h[1]===1||h[1]===2;if(m&&hard&&(m.gone||m.p&&(m.p[0]!==m.a[0]||m.a[2]===0&&m.p[2]!==0)))continue;const who2=m&&m.p?m.p[1]:h[2];L.push({g,s,j,i,v:-h[1],t:h[3],h,p:[0,who2,0],op:(m&&!m.gone?m:near(O)).op,at:h[0]})}}
 const Q=L.filter(q=>!an.sel.size||q.p&&an.sel.has(g2(q))).sort((x,y)=>y.v-x.v);
 return`<div class="f">${HC.map(([q,l])=>`<button data-h="${q}" aria-pressed="${k===q}">${l}</button>`).join('')}</div><p class="note">${HN[k]}${an.sel.size&&k!=='best'?'選んだ選手が決めたものだけです。':''}</p><h3 style="margin-top:14px">${Q.length}場面</h3>`+(Q.slice(0,200).map(q=>`<button class="fd" data-j="${M.indexOf(q.g)}|${q.j}|${q.i}|${q.op}"${q.h?` data-a="${q.at}"`:''}><span><b>${q.p&&q.p[1]>=0?E(g2(q)):'相手のミスなど'}</b> ${q.h?HT[q.h[1]]??'':q.p?({0:'サービスエース',5:'スパイク',6:'ブロック'})[q.p[0]]:''}<small>${E(q.t)}</small><small>${E(gname(q.g))}戦 ${E(q.g.c)} ${q.s.n}セット目</small></span><span class="num">${T(q.at)}</span></button>`).join('')||`<p class="note">${k==='best'?'まだありません。これから読む試合の分から、少しずつ増えます。':'当てはまる場面はありません。'}</p>`)+(Q.length>200?'<p class="note">上から200場面を出しています。選手や大会をしぼってください。</p>':'')+'<p class="note">押すと、その場面の動画をこの画面で見られます。</p>'}
 const g2=q=>q.g.p[q.p[1]]??'';
@@ -344,6 +346,9 @@ function route(){const h=location.hash,m=h.match(/^#\/g\/(\d+)\/(\d+)$/),v=m&&M[
 if(v!==2&&ready)yt.pauseVideo();if(v!==2&&bigOn())$('big').click();if(v!==3)avStop();document.body.classList.toggle('ls',v===1);if(v===1){list();$('gs').scrollTop=top1}if(v===2)openGame(+m[1],+m[2]);if(v===3)ana();scrollTo(0,0)}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b){if(location.hash===b.dataset.go)route();else location.hash=b.dataset.go}});
 $('games').onclick=e=>{const t=e.target.closest('[data-k]');if(t){const k=t.dataset.k;if(sk===k)sd=-sd;else{sk=k;sd=1}relist();$('games').querySelector(`[data-k="${k}"]`)?.focus();return}const b=e.target.closest('[data-g]');if(!b)return;const g=M[+b.dataset.g],s=g.s.findIndex(s=>cntS(g,s).q);location.hash=`#/g/${b.dataset.g}/${Math.max(0,s)}`};
+/* 画面が新しくなったら知らせる(開いたままだと古い画面のままになるため) */
+let tag='',tagT=0;const tagOf=async()=>{try{const r=await fetch(location.pathname+'?t='+Date.now(),{method:'HEAD',cache:'no-store'});return r.ok?r.headers.get('etag')||r.headers.get('last-modified')||'':''}catch(e){return''}},tagCk=async()=>{if(document.hidden||Date.now()-tagT<300000)return;tagT=Date.now();const t=await tagOf();if(!t)return;if(!tag)tag=t;else if(t!==tag)$('nw').hidden=false};
+$('nw').onclick=()=>location.replace(location.pathname+'?r='+Date.now()+location.hash);tagCk();setInterval(tagCk,60000);document.addEventListener('visibilitychange',tagCk);
 /* ---- 動画 ---- */
 const near=d=>ready&&yt.seekTo(Math.max(0,yt.getCurrentTime()+d),true),pp=()=>ready&&(yt.getPlayerState()===1?yt.pauseVideo():yt.playVideo());
 /* 押すたびに 半分→4分の1→ふつう */
