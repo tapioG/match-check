@@ -126,7 +126,7 @@ header{z-index:20}body:not(.wide) header{position:sticky;top:0}
 <script>
 {
 const K=['サーブ','カット','レシーブ','トス','セーブ','スパイク','ブロック','二段トス'],R4=['A','B','C','ミス'],R3=['◎','○','×'],G=[R3,R4,R4,R3,['◎'],[...R3,'トスが原因'],['◎'],['○','×','トスなし'],['決まった','決まらなかった']],ORD=[0,1,2,4,3,7,5,6];
-const HELP=['◎エース ○入った ×ミス','A=バックトスもできる体勢で上げた B=動いた・ネットから離れた・アンダー・体勢がくずれた C=ほかの子がつないだ ミス=つながらない・相手に返った','ラリー中のレシーブ。付け方はカットと同じ','◎決まった・乱れた球から上げた ○打てる ×打てない','相手の強い球や大きくそれた球を、飛び込む・追いかけるなどして救った時だけ','◎決まった ○続いた ×ミス。トスが原因の失敗は割合に入れない','得点した時だけ','乱れた球から上げたトス。スパイクが決まれば○。失敗したら、トスかスパイクかを選ぶ'];
+const HELP=['◎エース ○入った ×ミス','A=バックトスもできる体勢で上げた B=動いた・ネットから離れた・アンダー・体勢がくずれた C=ほかの子がつないだ ミス=つながらない・相手に返った','ラリー中のレシーブ。付け方はカットと同じ','◎決まった・乱れた球から上げた ○打てる ×トスミス(トスのせいで失点)','相手の強い球や大きくそれた球を、飛び込む・追いかけるなどして救った時だけ','◎決まった ○続いた ×ミス。トスが原因の失敗は割合に入れない','得点した時だけ','乱れた球から上げたトス。スパイクが決まれば○。失敗したら、トスかスパイクかを選ぶ'];
 const $=i=>document.getElementById(i),E=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),T=t=>(t/60|0)+':'+String(Math.floor(t%60)).padStart(2,'0');
 /* M=試合(AIの判定) H=人の判断 {試合|セット|秒:[更新時刻,確認済,得点,プレー]} 取り消しは[更新時刻] */
 let M=[],H={},gi=0,si=0,cur=0,flt='q',yt=null,ready=false,vid='',adding=false,arm=0,who='',src='all';
@@ -197,7 +197,7 @@ const pair=(x,i)=>x[i]?.[0]===7&&x[i+1]?.[0]===5?[i,i+1]:x[i]?.[0]===5&&x[i-1]?.
 /* トスなし: 相手の球を直接打った。[7,-1,2]と残し、セッターのトスにも二段トスにも数えない */
 const noT=p=>p?.[0]===7&&p[2]===2;
 const link2=(x,i)=>{const q=pair(x,i);if(!q||noT(x[q[0]]))return;const g=x[q[1]][2];if(g===0)x[q[0]][2]=0;else if(g===3)x[q[0]][2]=1;else if(g===2)x[q[0]][2]=-1};
-const WD=[['エース','入った','ミス'],['バックトスもできる','体勢がくずれた・動いた','セッター以外・ぎりぎり届いた','つながらない・相手に返った'],['バックトスもできる','体勢がくずれた・動いた','セッター以外・ぎりぎり届いた',''],['決まった','打てる','打てない'],['救った'],['決まった','続いた','ミス',''],['得点'],['よかった','悪かった']];
+const WD=[['エース','入った','ミス'],['バックトスもできる','体勢がくずれた・動いた','セッター以外・ぎりぎり届いた','つながらない・相手に返った'],['バックトスもできる','体勢がくずれた・動いた','セッター以外・ぎりぎり届いた',''],['決まった','打てる','トスミス'],['救った'],['決まった','続いた','ミス',''],['得点'],['よかった','悪かった']];
 /* op: 選んでいるプレー。数字=今のプレー、g+数字=消したAIのプレー、-1=プレーのない点 */
 let op=-1;const ask2=(x,i)=>x[i]?.[0]===5&&x[i][2]===2&&!!pair(x,i)&&x[i-1][2]<0,todo=(x,i)=>!noT(x[i])&&(ask2(x,i)||x[i][1]<0||(x[i][2]<0&&!(x[i][0]===7&&pair(x,i)&&(ask2(x,i+1)||x[i+1][2]<0))));
 /* AIの判定: 分からない所は言葉で書く */
@@ -222,7 +222,7 @@ const unC=o=>!!o.p&&!o.p[3]&&!o.c,uns=(g,s)=>flat(g,s).filter(unC).length,most=(
 /* 相談したいプレーがある所を、いまの次から順に探す */
 const consL=()=>{const o=[];if(hasC())M.forEach((g,a)=>g.s.forEach((s,b)=>{const L=flat(g,s).filter(z=>z.c);if(L.length)o.push({a,b,L})}));return o},consN=()=>{const L=consL(),v=q=>(q.a-gi)*10+q.b-si;return L.find(q=>v(q)>0)||L.find(q=>v(q)<0)};let wantC=false;
 /* だれの下のボタン: そのプレーが無かった時に押す */
-const NO={5:['スパイクしていない','相手のミスや反則など'],6:['ブロックしていない','相手のミスなど'],4:['セーブではない','ふつうのプレー'],7:['セッターのトス','二段トスではない'],3:['トスミスではない','ほかのプレーでの失点など']};
+const NO={5:['スパイクしていない','相手のミスや反則など'],6:['ブロックしていない','相手のミスなど'],4:['セーブではない','ふつうのプレー'],7:['セッターのトス','二段トスではない'],3:['トスミスではない','ほかの理由で失点']};
 const HK=[[/^セーブ/,4],[/トスミス/,3],[/受けた|種類|カット/,1],[/サーブ|エース|入った/,0],[/^二段トスを/,7],[/^ブロック/,6],[/./,5]],hintOf=(r,k)=>(r[3]||'').split('。').filter(t=>t&&HK.find(h=>h[0].test(t))[1]===k).join('。');
 const nxt=a=>[Math.max(Date.now(),(a?.[0]||0)+1)];
 const put=(w,x,none)=>{const k=key(M[gi],S(),Rw()[cur]);H[k]=[...nxt(H[k]),x.length?int(x.every(p=>p[3])):int(!!none),w,x];save();push()};
@@ -286,7 +286,7 @@ const touch=()=>matchMedia('(pointer:coarse)').matches,at=()=>{const r=Rw()[cur]
 /* 指で使う画面では、YouTube側のボタンを出さない(くり返すたびに出て、プレーが隠れる。12/30 依頼)。再生・停止は動画を押す、移動は下のシークバー */
 const yv=()=>touch()?{controls:0,fs:0,iv_load_policy:3}:{};
 let ral=false;const ralSet=v=>{ral=v;$('sv').setAttribute('aria-pressed',v)},vnow=()=>ready&&vid===M[gi]?.y?Math.round(yt.getCurrentTime()*10)/10:0;
-const draw=()=>{sets();ed();rows();fit()},seek=()=>{if(ready&&vid===M[gi].y&&Rw()[cur]){yt.seekTo(at(),true);yt.playVideo()}},pick=(i,o)=>{fin=0;sel='';askO=false;askT='';ralSet(false);warn=0;ptc='';chg=false;cur=i;op=o;adding=false;draw();document.querySelector('.pane').scrollTop=0;seek()};
+const draw=()=>{sets();ed();rows();fit()},seek=()=>{if(ready&&vid===M[gi].y&&Rw()[cur]){yt.seekTo(at(),true);yt.playVideo()}},pick=(i,o)=>{if(slw&&(i!==cur||o!==op))slow(0);fin=0;sel='';askO=false;askT='';ralSet(false);warn=0;ptc='';chg=false;cur=i;op=o;adding=false;draw();document.querySelector('.pane').scrollTop=0;seek()};
 $('dec').addEventListener('click',e=>{const b=e.target.closest('[data-n]');if(b)step(+b.dataset.n);else act(e)});const act=e=>{const b=e.target.closest('[data-a]');if(!b)return;let [a,i,j]=b.dataset.a.split(' ');if(a==='no'||a==='nt'){sel=sel===a?'':a;warn=0;chg=false;ed();return}if(a==='ok'&&sel){a=sel;i=op}sel='';let [w,x]=now(Rw()[cur]);x=x.map(p=>[p[0],p[1],p[2],int(!!p[3]),p[4]||'',p[5]||0,(p[6]||[]).map(q=>[...q]),p[7]||0]);
 if(a==='pt'){ptc=i||'';warn=0;ed();$('ed').querySelector('.pt')?.scrollIntoView({block:'nearest'});return}
 if(a==='ptreset'){const k=key(M[gi],S(),Rw()[cur]);const r0=Rw()[cur],t0=nxt(H[k]);H[k]=[...t0,0,r0[1],r0[2].map(p=>[p[0],p[1],p[2],0,me,t0[0],[],0])];ptc='';save();push();op=items(M[gi],S(),Rw()[cur])[0].op;draw();return}
@@ -319,7 +319,7 @@ const top0=()=>{if(innerWidth>=900){$('list').scrollTop=0;document.querySelector
 $('flt').onclick=e=>{const b=e.target.closest('[data-f]');if(b){flt=b.dataset.f;kept.clear();rows();top0()}};
 const goG=z=>{const[a,b,i,o]=z.dataset.g.split('|');want=[+i,o[0]==='g'?o:+o];goC({a:+a,b:+b});if(innerWidth>=900)setTimeout(()=>document.querySelector('.it.on')?.scrollIntoView({block:'nearest'}),60)};const goC=q=>{wantC=true;const h='#/g/'+q.a+'/'+q.b;if(location.hash===h)route();else location.hash=h};$('csb').onclick=()=>{const q=consL()[0];if(q)goC(q)};
 $('sets').onclick=e=>{const b=e.target.closest('[data-s]');if(b)history.replaceState(null,'','#/g/'+gi+'/'+b.dataset.s),route()};
-function openGame(g,s){fin=0;sel='';askO=false;askT='';kept.clear();warn=0;chg=false;lastD=null;gi=g;lastG=M[g].i;si=s;const L=flat(M[gi],S()),w=want&&L.find(z=>z.i===want[0]&&z.op===want[1]),o=w||(goAll?null:wantC&&L.find(z=>z.c)||L.find(z=>z.q)||L.find(z=>z.c)||(most(M[gi],S())?L.find(unC):null));flt=o&&o.c?'c':o&&o.q?'q':o&&!want&&!goAll&&unC(o)?'u':'all';want=null;goAll=wantC=false;cur=(o||L[0]).i;op=(o||L[0]).op;adding=false;draw();top0();player()}
+function openGame(g,s){if(slw)slow(0);fin=0;sel='';askO=false;askT='';kept.clear();warn=0;chg=false;lastD=null;gi=g;lastG=M[g].i;si=s;const L=flat(M[gi],S()),w=want&&L.find(z=>z.i===want[0]&&z.op===want[1]),o=w||(goAll?null:wantC&&L.find(z=>z.c)||L.find(z=>z.q)||L.find(z=>z.c)||(most(M[gi],S())?L.find(unC):null));flt=o&&o.c?'c':o&&o.q?'q':o&&!want&&!goAll&&unC(o)?'u':'all';want=null;goAll=wantC=false;cur=(o||L[0]).i;op=(o||L[0]).op;adding=false;draw();top0();player()}
 /* ---- 分析 ---- */
 /* 8=セッター(選手の並びの先頭。交代した時は s.z=[秒,選手] から後の人)のトス: [決まった, 決まらなかった, Bカットから上げた]。決着のスパイクに二段トスが無ければセッターのトスとみなす */
 const AK=[0,1,2,8,3,7,4,5,6];
@@ -394,6 +394,8 @@ const HN={flow:'3点以上続けて取られた後に、自分たちのプレー
 /* すごいプレーの評価。人ごとに1つ保存する。鍵は *|試合|セット|場面|名前、結果は 0=そう思う 1=そうでもない 2=取り消し */
 const rtAll=()=>{const o={};for(const k in H)if(k[0]==='*'){const p=H[k][3]?.[0],i=k.lastIndexOf('|');if(p&&p[2]<2)(o[k.slice(2,i)]??=[[],[]])[p[2]].push(k.slice(i+1))}return o},rtMine=k=>{const p=H['*|'+k+'|'+me]?.[3]?.[0];return p&&p[2]<2?p[2]:-1};
 const RL=['そう思う','そうでもない'],rtHtml=r=>r?RL.map((l,i)=>r[i].length?`<i class="r${i}">${l} ${r[i].map(E).join('・')}</i>`:'').join(''):'';
+/* 人が確定した判定か(相談中は、まだ) */
+const fixd=o=>!!(o&&!o.c&&o.p&&o.p[3]);
 function viewH(gs){const RT=rtAll();const L=[],k=an.h;for(const g of gs)for(const[j,s]of g.s.entries()){const N=s.r.map(r=>nowOf(g,s,r)),W=N.map(q=>q[0]),T0=s.n===3&&s.sc.every(q=>q<20)?15:21;let a=0,b=0,low=0;
 s.r.forEach((r,i)=>{const x=N[i][1],di=x.findLastIndex(p=>[0,5,6].includes(p[0])&&p[2]===0),p=x[di],a0=a,b0=b,S0=a0+'-'+b0;W[i]?a++:b++;low=Math.max(low,b-a);const S1=a+'-'+b,add=(v,t,op=di)=>L.push({g,s,j,i,v,t,p,op:op<0?items(g,s,r)[0].op:op,at:op<0?r[0]:p&&op===di?tp(r,p[0]):r[0]});if(!W[i])return;
 if(k==='flow'&&p&&i&&!W[i-1]){let q=i-1,m=0,e=i,n=0;while(q>=0&&!W[q]){m++;q--}while(e<W.length&&W[e]){n++;e++}if(m>=3&&n>=3)add((m+n)*100+n,`${m}連続失点を止めて、ここから${n}連続得点。${S0} → ${a0+n}-${b0}`)}
@@ -402,11 +404,11 @@ if(k==='block'&&p&&p[0]===6)add(a0+b0+(Math.abs(a0-b0)<3?100:0),`${S0}の場面`
 if(k==='end'){const c=low>=4&&i===W.length-1&&a>b;if(c)add(1000+low,`${low}点差を逆転して、${S1}でセットを取った1点`);else if(a0>=T0-3&&b0>=T0-3)add(a0+b0+(i===W.length-1&&a>b?50:0),i===W.length-1&&a>b?`${S1}でセットを取った1点`:`${S0}の場面`)}})
 if(k==='best')for(const h of s.h||[]){let i=s.r.findLastIndex(r=>r[0]<=h[0]+1);if(i<0)i=0;const O=items(g,s,s.r[i]),near=A=>A.reduce((m,q)=>!m||Math.abs(q.t-h[0])<Math.abs(m.t-h[0])?q:m,null),
 /* 人が判断を直したら、名前も合わせる。ドシャット・強打は、そのプレーが消えたり決まっていなかったりしたら出さない */
-m=near(O.filter(q=>q.a&&q.a[1]===h[2]&&[[4],[6],[5],[0,1,2,3,5,6,7]][h[1]]?.includes(q.a[0]))),hard=h[1]===1||h[1]===2;if(m&&h[1]===0&&(m.gone||m.p[0]!==4))continue;if(m&&hard&&(m.gone||m.p&&(m.p[0]!==m.a[0]||m.a[2]===0&&m.p[2]!==0)))continue;const who2=m&&m.p?m.p[1]:h[2];L.push({g,s,j,i,v:-h[1],t:h[3],h,p:[0,who2,0],op:(m&&!m.gone?m:near(O)).op,at:h[0],rk:g.i+'|'+s.n+'|'+Math.round(h[0]*10)})}
-if(k==='best')s.r.forEach((r,i)=>{for(const o of items(g,s,r))if(o.p&&o.p[0]===4&&!o.a)L.push({g,s,j,i,v:0,t:`${o.p[4]||'人'}さんが見つけたセーブ`,h:[o.t,0,o.p[1],''],p:[0,o.p[1],0],op:o.op,at:o.t,rk:g.i+'|'+s.n+'|s'+r[0]})})}
-const Q=L.filter(q=>!an.sel.size||q.p&&an.sel.has(g2(q))).sort((x,y)=>y.v-x.v),bt=k==='best',ya=q=>RT[q.rk]?.[0].length||0,no=q=>RT[q.rk]?.[1].length||0,A=bt?Q.filter(q=>ya(q)||!no(q)).sort((x,y)=>ya(y)-ya(x)||y.v-x.v):Q,B=bt?Q.filter(q=>!ya(q)&&no(q)):[],yn=A.filter(ya).length;
+KS=[[4],[6],[5],[0,1,2,3,5,6,7]][h[1]]??[],m=near(O.filter(q=>q.a&&q.a[1]===h[2]&&KS.includes(q.a[0])))||near(O.filter(q=>KS.includes((q.a||q.p||[])[0])&&Math.abs(q.t-h[0])<4)),hard=h[1]===1||h[1]===2;/* 記録にそのプレーが無ければ出さない(記録の見直しで消えた物が残らないように) */if(!m&&h[1]<3)continue;if(m&&h[1]===0&&(m.gone||m.p[0]!==4))continue;if(m&&hard&&(m.gone||m.p&&(!KS.includes(m.p[0])||(m.a?.[2]??0)===0&&m.p[2]!==0)))continue;const who2=m&&m.p?m.p[1]:h[2];L.push({g,s,j,i,v:-h[1],t:h[3],h,p:[0,who2,0],op:(m&&!m.gone?m:near(O)).op,wt:!fixd(m&&!m.gone?m:near(O)),at:h[0],rk:g.i+'|'+s.n+'|'+Math.round(h[0]*10)})}
+if(k==='best')s.r.forEach((r,i)=>{for(const o of items(g,s,r))if(o.p&&o.p[0]===4&&!o.a)L.push({g,s,j,i,v:0,t:`${o.p[4]||'人'}さんが見つけたセーブ`,h:[o.t,0,o.p[1],''],p:[0,o.p[1],0],op:o.op,wt:!fixd(o),at:o.t,rk:g.i+'|'+s.n+'|s'+r[0]})})}
+const Q=L.filter(q=>!an.sel.size||q.p&&an.sel.has(g2(q))).sort((x,y)=>y.v-x.v),bt=k==='best',ya=q=>RT[q.rk]?.[0].length||0,no=q=>RT[q.rk]?.[1].length||0,A0=bt?Q.filter(q=>ya(q)||!no(q)).sort((x,y)=>ya(y)-ya(x)||y.v-x.v):Q,A=bt?A0.filter(q=>!q.wt):Q,C=bt?A0.filter(q=>q.wt):[],B=bt?Q.filter(q=>!ya(q)&&no(q)):[],yn=A0.filter(ya).length;
 const row=q=>`<button class="fd" data-j="${M.indexOf(q.g)}|${q.j}|${q.i}|${q.op}"${q.h?` data-a="${q.at}"`:''}${q.rk?` data-r="${q.rk}"`:''}><span><b>${q.p?q.p[1]>=0?E(g2(q)):'だれか未定':'相手のミスなど'}</b> ${q.h?HT[q.h[1]]??'':q.p?({0:'サービスエース',5:'スパイク',6:'ブロック'})[q.p[0]]:''}<small>${E(q.t)}</small><span class="gm"><b>${E(gname(q.g))}戦</b> ${E(q.g.c)} ${q.s.n}セット目</span>${bt?`<em class="rt">${rtHtml(RT[q.rk])}</em>`:''}</span><span class="num">${T(q.at)}</span></button>`;
-return`<div class="f">${HC.map(([q,l])=>`<button data-h="${q}" aria-pressed="${k===q}">${l}</button>`).join('')}</div><p class="note">${HN[k]}${bt?'場面を開くと、本当にすごいかどうかを動画の下で選べます。「そう思う」は上に、「そうでもない」はいちばん下にまとまります。':''}${an.sel.size&&!bt?'選んだ選手が決めたものだけです。':''}</p><h3 style="margin-top:14px">${bt?A.length:Q.length}場面</h3>`+(bt&&Q.length?`<p class="note num">そう思う ${yn} / まだ選んでいない ${A.length-yn} / そうでもない ${B.length}</p>`:'')+((bt?A:Q.slice(0,200)).map(row).join('')||`<p class="note">${bt?'まだありません。':'当てはまる場面はありません。'}</p>`)+(B.length?`<details class="nob"${an.nob?' open':''}><summary>そうでもない ${B.length}場面</summary>${B.map(row).join('')}</details>`:'')+(!bt&&Q.length>200?'<p class="note">上から200場面を出しています。選手や大会をしぼってください。</p>':'')+'<p class="note">押すと、その場面の動画をこの画面で見られます。</p>'}
+return`<div class="f">${HC.map(([q,l])=>`<button data-h="${q}" aria-pressed="${k===q}">${l}</button>`).join('')}</div><p class="note">${HN[k]}${bt?'場面を開くと、本当にすごいかどうかを動画の下で選べます。「そう思う」は上に、「そうでもない」はいちばん下にまとまります。':''}${an.sel.size&&!bt?'選んだ選手が決めたものだけです。':''}</p><h3 style="margin-top:14px">${bt?'確定した ':''}${bt?A.length:Q.length}場面</h3>`+(bt&&Q.length?`<p class="note num">そう思う ${yn} / まだ選んでいない ${A0.length-yn} / そうでもない ${B.length}</p>`:'')+((bt?A:Q.slice(0,200)).map(row).join('')||`<p class="note">${bt?'まだありません。':'当てはまる場面はありません。'}</p>`)+(C.length?`<details class="nob" data-w${an.wtg??!A.length?' open':''}><summary>判定がまだ確定していない ${C.length}場面</summary><p class="note">判定を確定すると、上の一覧に入ります。人やプレーを直すと、ここも変わります。</p>${C.map(row).join('')}</details>`:'')+(B.length?`<details class="nob"${an.nob?' open':''}><summary>そうでもない ${B.length}場面</summary>${B.map(row).join('')}</details>`:'')+(!bt&&Q.length>200?'<p class="note">上から200場面を出しています。選手や大会をしぼってください。</p>':'')+'<p class="note">押すと、その場面の動画をこの画面で見られます。</p>'}
 const g2=q=>q.g.p[q.p[1]]??'';
 function ana(){if(!M.length){$('ana').innerHTML='<p class="note">まだ試合がありません。</p>';return}
 const all=tours(),gs=inG(),names=[...new Set(M.flatMap(g=>g.p))];for(const n of an.sel)if(!names.includes(n))an.sel.delete(n);who=an.sel.size===1?[...an.sel][0]:'';const shown=an.sel.size?names.filter(n=>an.sel.has(n)):names;if(!MET.some(m=>m[0]===met))met='スパイク決定率';
@@ -421,7 +423,7 @@ $('as').onclick=e=>{const b=e.target.closest('[data-n]');if(!b)return;const n=b.
 $('tl').onchange=e=>{const v=e.target.value;e.target.checked?an.off.delete(v):an.off.add(v);ana();[...$('tl').querySelectorAll('input')].find(i=>i.value===v)?.focus()};
 $('ta').onclick=()=>{an.off.clear();ana()};$('tn').onclick=()=>{an.off=new Set(tours().map(t=>t.k));ana()};
 $('ana').onchange=e=>{const k=e.target.dataset.s;if(!k)return;const v=e.target.value;an[k]=k==='k'?+v:v;if(k==='k')an.r=0;ana();$('ana').querySelector(`[data-s="${k}"]`)?.focus()};
-$('ana').addEventListener('pointermove',tipOn);$('ana').addEventListener('pointerleave',tipOff);addEventListener('scroll',tipOff,true);
+$('ana').addEventListener('click',e=>{const d=e.target.closest('summary')?.parentNode;if(d?.classList.contains('nob'))an[d.dataset.w===undefined?'nob':'wtg']=!d.open});$('ana').addEventListener('pointermove',tipOn);$('ana').addEventListener('pointerleave',tipOff);addEventListener('scroll',tipOff,true);
 $('ana').onclick=e=>{const b=e.target.closest('button,[data-x]');if(!b)return;const d=b.dataset;if(d.w!==undefined){an.sel=new Set([d.w])}else if(d.x){an.ix=+d.x}else if(d.d)an.dir=+d.d;else if(d.h)an.h=d.h;else if(d.t){const q=d.t.split('|');an.sel=new Set([q[0]]);met=q[1];an.m='t';an.u='t';an.gr='g'}else if(d.p){const[k,r,g,n]=d.p.split('|');an.m='p';an.k=+k;an.r=+r;an.g=g;an.sel=new Set(n?[n]:[])}else if(d.j){avOpen(b);return}else return;const c1=$('ana').querySelector('.end')?.scrollLeft;ana();if(d.x&&c1!==undefined)$('ana').querySelector('.end').scrollLeft=c1;if(!d.d&&!d.x&&!d.h)scrollTo(0,0)};
 let rw=0;addEventListener('resize',()=>{if(!$('v3').hidden&&innerWidth!==rw){rw=innerWidth;if(an.m==='t')ana()}});
 /* ---- 画面の切り替え ---- */
@@ -435,7 +437,8 @@ $('nw').onclick=()=>location.replace(location.pathname+'?r='+Date.now()+location
 /* ---- 動画 ---- */
 const near=d=>{if(!ready)return;/* スロー中は1秒ずつ */const t=Math.max(0,yt.getCurrentTime()+(slw?Math.sign(d):d));lpt=t;yt.seekTo(t,true);skPos(t)},pp=()=>ready&&(yt.getPlayerState()===1?yt.pauseVideo():yt.playVideo());
 /* 押すたびに 半分→4分の1→ふつう */
-let slw=0,lpm='l',lpt=0;try{lpm=localStorage.getItem('check-loop')||'l'}catch(e){}
+let slw=0;const slow=n=>{slw=n;if(ready)yt.setPlaybackRate([1,.5,.25][n]);spd($('slow'),n)};/* ほかの判定へ移ったら、ふつうの速さに戻す(2027/1/1 依頼) */
+let lpm='l',lpt=0;try{lpm=localStorage.getItem('check-loop')||'l'}catch(e){}
 /* くり返しの終わりは、判定する所の3秒後。プレーのない点は決着の3秒後 */
 const lpSet=()=>{const on=lpm==='l';$('lp').querySelector('span').textContent=on?'くり返し':'1回で停止';$('lp').setAttribute('aria-pressed',on)},spd=(b,n)=>{b.querySelector('span').textContent=['1倍','1/2倍','1/4倍'][n];b.setAttribute('aria-pressed',n>0)},/* 1回で停止: 点が決まるまで流す。決着の秒が無い点は、次のサーブの8秒前(長い中断の時はサーブから40秒)まで */
 endAt=()=>{const r=Rw()[cur],o=items(M[gi],S(),r).find(z=>z.op===op),t=o?o.t:r[0],k=(o?.p||o?.a)?.[0];if(lpm==='s')return Math.max(t+3,r[4]?r[4]+3:Math.min((Rw()[cur+1]?.[0]??r[0]+23)-8,r[0]+40));return ral?Math.max(t,r[4]||0,...(r[6]||[]))+post:k===undefined?(r[4]||t+5)+post:t+post};
@@ -461,7 +464,7 @@ skSet=()=>{const k=$('sk'),r=Rw()?.[cur];if(!r)return;const[a,e]=skR(),p=t=>Math
 $('sk').oninput=e=>{if(!ready||vid!==M[gi]?.y)return;skOn=true;lpt=+e.target.value;yt.seekTo(lpt,true);yt.pauseVideo()};$('sk').onchange=e=>{skOn=false;if(ready){lpt=+e.target.value;yt.seekTo(lpt,true);yt.pauseVideo()}e.target.blur()};
 setInterval(()=>{if(!ready||$('v2').hidden||vid!==M[gi]?.y||!Rw()[cur])return;skSet();skPos(yt.getCurrentTime())},120);
 setInterval(()=>{if(!ready||$('v2').hidden||lpm==='n'||vid!==M[gi]?.y||!Rw()[cur]||yt.getPlayerState()!==1){return}const n=yt.getCurrentTime(),e=endAt(),was=lpt;lpt=n;if(was<e&&n>=e&&n-was<1.5&&n>was){if(lpm==='l')yt.seekTo(at(),true);else yt.pauseVideo()}},120);
-$('sv').onclick=()=>{ralSet(!ral);seek()};$('slow').onclick=()=>{if(!ready)return;slw=(slw+1)%3;yt.setPlaybackRate([1,.5,.25][slw]);spd($('slow'),slw)};
+$('sv').onclick=()=>{ralSet(!ral);seek()};$('slow').onclick=()=>{if(ready)slow((slw+1)%3)};
 /* キーボード。日本語入力がオンでも効くように、押したキーの位置で見る */
 addEventListener('keydown',e=>{if($('v2').hidden||document.querySelector('dialog[open]')||e.ctrlKey||e.metaKey||e.altKey||e.target.closest('input,select,textarea'))return;const on=e.target.closest('button,a,summary'),c=e.code;if(on&&(c==='Enter'||c==='Space'||c==='NumpadEnter'))return;
 const hit=q=>{const b=document.querySelector(q);if(b&&!b.disabled&&!(b.closest('#ed')&&b.getAttribute('aria-pressed')==='true'))b.click()},n=c.match(/^(?:Digit|Numpad)([0-9])$/)?.[1],f=c==='Enter'||c==='NumpadEnter'?()=>e.repeat||hit('#dec .go'):c==='Space'?pp:c==='ArrowLeft'?()=>near(-5):c==='ArrowRight'?()=>near(5):c==='ArrowUp'?()=>step(-1):c==='ArrowDown'?()=>step(1):c==='KeyR'?seek:c==='KeyB'?()=>hit('#sv'):c==='KeyS'?()=>hit('#slow'):c==='KeyL'?()=>hit('#lp'):c==='KeyF'?()=>hit('#big'):c==='Escape'&&bigOn()?()=>hit('#big'):c==='Backspace'?()=>hit('#ed [data-a=undo]'):n?()=>hit(`#ed [data-key="${n}"]`):/^Key[ZXCV]$/.test(c)?()=>hit(`#ed [data-key="${c[3]}"]`):0;if(f){e.preventDefault();f()}});
