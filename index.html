@@ -436,6 +436,9 @@ let rw=0;addEventListener('resize',()=>{if(!$('v3').hidden&&innerWidth!==rw){rw=
 /* ---- 画面の切り替え ---- */
 /* 更新履歴: 画面を変えて公開する時は、必ず先頭に足す(名前は書かない) */
 const UPD=[
+['2027年1月2日',[
+['1:31','別のアプリから戻った時の通信を減らしました']
+]],
 ['2027年1月1日',[
 ['23:57','PCの「拡大」を軽くしました。押してから見たい所をクリックすると、そこを中心に動画全体が大きくなります。ドラッグで動かせます'],
 ['23:50','「拡大」をスマホでも使えるようにしました。動画全体が大きくなり、指で動かせます。PCの四角は少し大きくしました'],
@@ -558,9 +561,10 @@ async function got(list){const h={};for(const v of list){if(typeof v!=='string')
 const before=JSON.stringify(H);merge([],h);seen=true;if(JSON.stringify(H)!==before)later();push()}
 async function join(){if(es||!(db&&lkey&&pw&&me))return;const{room}=await keys2();if(es)return;es=new EventSource(`${db}/s/${room}.json`);beat=Date.now();es.addEventListener('keep-alive',()=>{beat=Date.now()});const on=e=>{beat=Date.now();let d;try{d=JSON.parse(e.data)}catch(x){return}if(!d)return;off=false;syn();got(d.path==='/'&&e.type==='put'?Object.values(d.data||{}):d.path==='/'?Object.values(d.data||{}):[d.data])};es.addEventListener('put',on);es.addEventListener('patch',on);es.onerror=()=>{off=true;syn();if(es.readyState===2){es=null;setTimeout(join,15000)}};es.onopen=()=>{beat=Date.now();off=false;syn()}}
 /* スマホで別のアプリから戻った時などは、切れたままになることがあるので、つなぎ直して最新を受け取る */
-let beat=0,hid=0;const rejoin=()=>{if(es){es.close();es=null}join();push()};
-document.addEventListener('visibilitychange',()=>{if(document.hidden)hid=Date.now();else if(hid&&Date.now()-hid>3000)rejoin()});addEventListener('pageshow',e=>{if(e.persisted)rejoin()});addEventListener('online',rejoin);
-setInterval(()=>{if(es&&!document.hidden&&Date.now()-beat>80000)rejoin()},20000);
+/* つなぎ直すと全員の判断を最初から受け取る(数MB)。戻った時、まだつながっていればそのまま使う(2027/1/2) */
+let beat=0,hid=0;const back=()=>setTimeout(()=>{if(document.hidden)return;if(es&&es.readyState===1&&Date.now()-beat<45000)push();else if(!es||es.readyState!==0)rejoin()},1500);const rejoin=()=>{if(es){es.close();es=null}join();push()};
+document.addEventListener('visibilitychange',()=>{if(document.hidden)hid=Date.now();else if(hid&&Date.now()-hid>3000)back()});addEventListener('pageshow',e=>{if(e.persisted)rejoin()});addEventListener('online',rejoin);
+setInterval(()=>{if(es&&!document.hidden&&Date.now()-beat>65000)rejoin()},10000);
 /* 進み具合: 確認済み/全部、人ごとの色分け、残り時間の目安(最近300件の、続けて作業している時の1件あたりの秒) */
 const hm=s=>s<90?'1分ほど':s<3600?`約${Math.round(s/60)}分`:`約${s<36000?(Math.round(s/1800)/2):Math.round(s/3600)}時間`;
 function prg(){let h=0,n=0,q=0,fin1=0;for(const g of M){const c=cnt(g);h+=c.h;n+=c.n;q+=c.q+c.c;if(c.n&&c.h===c.n)fin1++}const W={};for(const k in H)if(!'*?!'.includes(k[0]))for(const p of H[k][3]||[])if(p[3]&&p[4])(W[p[4]]??=[]).push(p[5]);const A=Object.entries(W).sort((a,b)=>b[1].length-a[1].length),tot=A.reduce((a,x)=>a+x[1].length,0)||1;let ts=0,tn=0;for(const[,t]of A){t.sort((a,b)=>a-b);const r=t.slice(-300);for(let i=1;i<r.length;i++){const d=(r[i]-r[i-1])/1000;if(d<120){ts+=d;tn++}}}const sp=tn>=30?Math.max(1,ts/tn):0,pct=n?h/n*100:0,left=n-h;
