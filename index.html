@@ -127,7 +127,7 @@ header{z-index:20}@media(max-width:400px){header h1{font-size:14px;letter-spacin
 <script>
 {
 const K=['サーブ','カット','レシーブ','トス','セーブ','スパイク','ブロック','二段トス'],R4=['A','B','C','ミス'],R3=['◎','○','×'],G=[R3,R4,R4,R3,['◎'],[...R3,'トスが原因'],/* ブロック: 0=得点(ドシャットかは決めていない。AIの見立てに従う) 1=ドシャット 2=ドシャットではない(2027/1/1 案2) */['◎','ドシャット','◎'],/* 二段トス: 0=打ちやすい 1=打てない(トスが原因) 2=トスなし 3=合わせにくい(スパイクも悪ければ両方に付く。2027/1/1 案2) */['○','×','トスなし','△'],['決まった','決まらなかった']],ORD=[0,1,2,4,3,7,5,6];
-const HELP=['◎エース ○入った ×ミス','A=バックトスもできる体勢で上げた B=動いた・ネットから離れた・アンダー・体勢がくずれた C=ほかの子がつないだ ミス=つながらない・相手に返った','ラリー中のレシーブ。付け方はカットと同じ','◎決まった・乱れた球から上げた ○打てる ×トスミス(トスのせいで失点)','相手の強い球や大きくそれた球を、飛び込む・追いかけるなどして救った時だけ','◎決まった ○続いた ×ミス。トスが原因の失敗は割合に入れない','得点した時だけ','セッター以外が上げたトス。○打ちやすい △合わせにくい(ずれて、スパイカーが合わせた) ×打てない(トスのせいで失点)。△でスパイクもミスなら、両方に付く'];
+const HELP=['◎エース ○入った ×ミス','A=バックトスもできる体勢で上げた B=動いた・ネットから離れた・アンダー・体勢がくずれた C=ほかの子がつないだ ミス=つながらない・相手に返った','ラリー中のレシーブ。付け方はカットと同じ','◎決まった・乱れた球から上げた ○打てる ×トスミス(トスのせいで失点)','相手の強い球や大きくそれた球を、飛び込む・追いかけるなどして救った時だけ','点を取りに行って球にさわったらスパイク。軽く落とした球、当たりそこねも入る。空振り、返しただけ、ネット際の押し合いは入れない。◎決まった ○続いた ×ミス。トスが原因の失敗は割合に入れない','得点した時だけ','セッター以外が上げたトス。○打ちやすい △合わせにくい(ずれて、スパイカーが合わせた) ×打てない(トスのせいで失点)。△でスパイクもミスなら、両方に付く'];
 const $=i=>document.getElementById(i),E=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),T=t=>(t/60|0)+':'+String(Math.floor(t%60)).padStart(2,'0');
 /* M=試合(AIの判定) H=人の判断 {試合|セット|秒:[更新時刻,確認済,得点,プレー]} 取り消しは[更新時刻] */
 let M=[],H={},gi=0,si=0,cur=0,flt='q',yt=null,ready=false,vid='',adding=false,arm=0,who='',src='all';
@@ -228,7 +228,7 @@ const unC=o=>!!o.p&&!o.p[3]&&!o.c,uns=(g,s)=>flat(g,s).filter(unC).length,most=(
 /* 相談したいプレーがある所を、いまの次から順に探す */
 const consL=()=>{const o=[];if(hasC())M.forEach((g,a)=>g.s.forEach((s,b)=>{const L=flat(g,s).filter(z=>z.c);if(L.length)o.push({a,b,L})}));return o},consN=()=>{const L=consL(),v=q=>(q.a-gi)*10+q.b-si;return L.find(q=>v(q)>0)||L.find(q=>v(q)<0)};let wantC=false;
 /* だれの下のボタン: そのプレーが無かった時に押す */
-const NO={5:['スパイクしていない','相手のミスや反則など'],6:['ブロックしていない','相手のミスなど'],4:['セーブではない','ふつうのプレー'],7:['セッターのトス','二段トスではない'],3:['トスミスではない','ほかの理由で失点']};
+const NO={5:['スパイクしていない','空振り・返しただけ など'],6:['ブロックしていない','相手のミスなど'],4:['セーブではない','ふつうのプレー'],7:['セッターのトス','二段トスではない'],3:['トスミスではない','ほかの理由で失点']};
 const HK=[[/^セーブ/,4],[/トスミス/,3],[/受けた|種類|カット/,1],[/サーブ|エース|入った/,0],[/^二段トスを/,7],[/^ブロック/,6],[/./,5]],hintOf=(r,k)=>(r[3]||'').split('。').filter(t=>t&&HK.find(h=>h[0].test(t))[1]===k).join('。');
 const nxt=a=>[Math.max(Date.now(),(a?.[0]||0)+1)];
 const put=(w,x,none)=>{const k=key(M[gi],S(),Rw()[cur]);H[k]=[...nxt(H[k]),x.length?int(x.every(p=>p[3])):int(!!none),w,x];save();push()};
@@ -395,7 +395,7 @@ const K2=[['サーブを続けて入れた',0,r=>r<2],['カットを続けてミ
 function viewP(gs){if(!gs.some(g=>g.i===an.g))an.g='';const k=an.k,L=gs.filter(g=>!an.g||g.i===an.g).flatMap(g=>g.s.flatMap((s,j)=>s.r.flatMap((r,i)=>items(g,s,r).filter(o=>o.p&&o.p[0]===k&&(an.r===''||(k===6?+an.r!==1||o.p[2]===1:o.p[2]===+an.r))&&(!an.sel.size||an.sel.has(g.p[o.p[1]]))&&(src!=='hum'||o.p[3])).map(o=>({g,s,j,i,o})))));
 return`<div class="per"><label>プレー<select data-s="k">${ORD.map(q=>opt(q,K[q],k)).join('')}</select></label><label>結果<select data-s="r"><option value="">ぜんぶ</option>${G[k].slice(0,k===6?2:9).map((c,j)=>opt(j,c+(WD[k][j]?' '+WD[k][j]:''),an.r)).join('')}</select></label><label>試合<select data-s="g"><option value="">ぜんぶの試合</option>${gs.map(g=>opt(g.i,gname(g)+'戦 '+g.c,an.g)).join('')}</select></label></div><h3 style="margin-top:14px">${L.length}場面</h3>`+(L.slice(0,300).map(({g,s,j,i,o})=>`<button class="fd" data-j="${M.indexOf(g)}|${j}|${i}|${o.op}"><span><b>${noT(o.p)?'':o.p[1]<0?'だれか未定':E(nm(g,o.p[1]))}</b> ${G[k][o.p[2]]??'結果未定'}<span class="gm"><b>${E(gname(g))}戦</b> ${E(g.c)} ${s.n}セット目</span></span><span class="num">${T(o.t)}</span></button>`).join('')||'<p class="note">当てはまる場面はありません。</p>')+(L.length>300?'<p class="note">はじめの300場面を出しています。選手や試合をしぼってください。</p>':'')+'<p class="note">押すと、その場面の動画をこの画面で見られます。</p>'}
 /* 名場面: 点の流れ・ラリーの長さ・決まったプレーから候補を出す */
-const HT=['セーブ','ドシャット','強打','好プレー'],HC=[['flow','流れを変えた1点'],['rally','長いラリー'],['block','ブロック'],['end','勝負どころ'],['best','すごいプレー']];
+const HT=['セーブ','ドシャット','強打','好プレー','コンビ攻撃'],HC=[['flow','流れを変えた1点'],['rally','長いラリー'],['block','ブロック'],['end','勝負どころ'],['best','すごいプレー']];
 /* 流れを変えた1点は、自分たちのプレーで決めた物だけ(12/30 依頼。相手のミスなどは入れない) */
 const HN={flow:'3点以上続けて取られた後に、自分たちのプレーで取り返し、そこから3点以上続けて取った1点です。流れが大きく変わった順に出しています。',rally:'サーブから決まるまで14秒以上かかって、原三が取ったラリーです。長い順に出しています。押すと、サーブの所から見られます。',block:'ブロックで決まった得点です。終盤の競った場面から順に出しています。',end:'終盤で競っていた時の得点と、4点以上の差を逆転したセットの最後の1点です。',best:'動画を読む時に、AIが「すごい」と感じて書き残したプレーです。強いスパイクを拾ったセーブ、真下に落としたブロック、強烈なスパイクなどです。'};
 /* すごいプレーの評価。人ごとに1つ保存する。鍵は *|試合|セット|場面|名前、結果は 0=そう思う 1=そうでもない 2=取り消し */
@@ -411,7 +411,7 @@ if(k==='block'&&p&&p[0]===6)add(a0+b0+(Math.abs(a0-b0)<3?100:0),`${S0}の場面`
 if(k==='end'){const c=low>=4&&i===W.length-1&&a>b;if(c)add(1000+low,`${low}点差を逆転して、${S1}でセットを取った1点`);else if(a0>=T0-3&&b0>=T0-3)add(a0+b0+(i===W.length-1&&a>b?50:0),i===W.length-1&&a>b?`${S1}でセットを取った1点`:`${S0}の場面`)}})
 if(k==='best')for(const h of s.h||[]){let i=s.r.findLastIndex(r=>r[0]<=h[0]+1);if(i<0)i=0;const O=items(g,s,s.r[i]),near=A=>A.reduce((m,q)=>!m||Math.abs(q.t-h[0])<Math.abs(m.t-h[0])?q:m,null),
 /* 人が判断を直したら、名前も合わせる。ドシャット・強打は、そのプレーが消えたり決まっていなかったりしたら出さない */
-KS=[[4],[6],[5],[0,1,2,3,5,6,7]][h[1]]??[],m=near(O.filter(q=>q.a&&q.a[1]===h[2]&&KS.includes(q.a[0])))||near(O.filter(q=>KS.includes((q.a||q.p||[])[0])&&Math.abs(q.t-h[0])<4)),hard=h[1]===1||h[1]===2;/* 記録にそのプレーが無ければ出さない(記録の見直しで消えた物が残らないように) */if(!m&&h[1]<3)continue;if(m&&h[1]===0&&(m.gone||m.p[0]!==4))continue;if(m&&hard&&(m.gone||m.p&&(!KS.includes(m.p[0])||(h[1]===1?m.p[2]!==1:(m.a?.[2]??0)===0&&m.p[2]!==0))))continue;const who2=m&&m.p?m.p[1]:h[2];L.push({g,s,j,i,v:-h[1],t:h[3],h,p:[0,who2,0],op:(m&&!m.gone?m:near(O)).op,wt:!fixd(m&&!m.gone?m:near(O)),at:h[0],rk:g.i+'|'+s.n+'|'+Math.round(h[0]*10)})}
+KS=[[4],[6],[5],[0,1,2,3,5,6,7],[5]][h[1]]??[],m=near(O.filter(q=>q.a&&q.a[1]===h[2]&&KS.includes(q.a[0])))||near(O.filter(q=>KS.includes((q.a||q.p||[])[0])&&Math.abs(q.t-h[0])<4)),hard=h[1]===1||h[1]===2||h[1]===4;/* 記録にそのプレーが無ければ出さない(記録の見直しで消えた物が残らないように) */if(!m&&h[1]!==3)continue;if(m&&h[1]===0&&(m.gone||m.p[0]!==4))continue;if(m&&hard&&(m.gone||m.p&&(!KS.includes(m.p[0])||(h[1]===1?m.p[2]!==1:(m.a?.[2]??0)===0&&m.p[2]!==0))))continue;const who2=m&&m.p?m.p[1]:h[2];L.push({g,s,j,i,v:-h[1],t:h[3],h,p:[0,who2,0],op:(m&&!m.gone?m:near(O)).op,wt:!fixd(m&&!m.gone?m:near(O)),at:h[0],rk:g.i+'|'+s.n+'|'+Math.round(h[0]*10)})}
 if(k==='best')s.r.forEach((r,i)=>{for(const o of items(g,s,r))if(o.p&&o.p[0]===4&&!o.a)L.push({g,s,j,i,v:0,t:`${o.p[4]||'人'}さんが見つけたセーブ`,h:[o.t,0,o.p[1],''],p:[0,o.p[1],0],op:o.op,wt:!fixd(o),at:o.t,rk:g.i+'|'+s.n+'|s'+r[0]});else if(o.p&&o.p[0]===6&&o.p[2]===1&&!(s.h||[]).some(h=>h[1]===1&&s.r.findLastIndex(z=>z[0]<=h[0]+1)===i))L.push({g,s,j,i,v:-1,t:o.p[4]&&o.a?.[2]!==1?`${o.p[4]}さんが見つけたドシャット`:'相手の球を止めて、そのまま下に落とした',h:[o.t,1,o.p[1],''],p:[6,o.p[1],1],op:o.op,wt:!fixd(o),at:o.t,rk:g.i+'|'+s.n+'|b'+r[0]})})}
 const Q=L.filter(q=>!an.sel.size||q.p&&an.sel.has(g2(q))).sort((x,y)=>y.v-x.v),bt=k==='best',ya=q=>RT[q.rk]?.[0].length||0,no=q=>RT[q.rk]?.[1].length||0,A0=bt?Q.filter(q=>ya(q)||!no(q)).sort((x,y)=>ya(y)-ya(x)||y.v-x.v):Q,A=bt?A0.filter(q=>!q.wt):Q,C=bt?A0.filter(q=>q.wt):[],B=bt?Q.filter(q=>!ya(q)&&no(q)):[],yn=A0.filter(ya).length;
 const row=q=>`<button class="fd" data-j="${M.indexOf(q.g)}|${q.j}|${q.i}|${q.op}"${q.h?` data-a="${q.at}"`:''}${q.rk?` data-r="${q.rk}"`:''}><span><b>${q.p?q.p[1]>=0?E(g2(q)):'だれか未定':'相手のミスなど'}</b> ${q.h?HT[q.h[1]]??'':q.p?({0:'サービスエース',5:'スパイク',6:'ブロック'})[q.p[0]]:''}<small>${E(q.t)}</small><span class="gm"><b>${E(gname(q.g))}戦</b> ${E(q.g.c)} ${q.s.n}セット目</span>${bt?`<em class="rt">${rtHtml(RT[q.rk])}</em>`:''}</span><span class="num">${T(q.at)}</span></button>`;
@@ -437,6 +437,8 @@ let rw=0;addEventListener('resize',()=>{if(!$('v3').hidden&&innerWidth!==rw){rw=
 /* 更新履歴: 画面を変えて公開する時は、必ず先頭に足す(名前は書かない) */
 const UPD=[
 ['2027年1月1日',[
+['18:12','「すごいプレー」に「コンビ攻撃」を足しました'],
+['18:12','スパイクの決まりを、判定画面の説明に入れました。点を取りに行って球にさわったらスパイク。空振り、返しただけ、ネット際の押し合いは入れません'],
 ['16:45','更新履歴に時刻を付けて、新しい順に並べました'],
 ['16:45','点が1つ抜けていた試合を直しました(新人戦、1試合)'],
 ['15:49','二段トスを「打ちやすい・合わせにくい・打てない」の3つで選べるようにしました。トスもスパイクも悪い時は、両方に付きます'],
